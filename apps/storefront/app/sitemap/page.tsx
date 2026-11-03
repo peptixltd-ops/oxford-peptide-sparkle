@@ -1,14 +1,10 @@
-import Link from "next/link";
-import catalogue from "@orp/config/catalogue.json";
+"use client";
 
-export const metadata = { title: "Sitemap", alternates: { canonical: "/sitemap" } };
+import { useParams } from "next/navigation";
+import { RouteScreen } from "@/shims/router";
+import { Route } from "@/views/sitemap";
 
-export default function SitemapPage() {
-  const links = ["/", "/shop", "/about", "/contact", "/faqs", "/coas", "/research-hub", "/account", "/cart", ...catalogue.products.map((product) => `/products/${product.handle}`)];
-  return (
-    <main id="main-content" className="container-x" style={{ padding: "2.5rem 0 4rem" }}>
-      <h1>Sitemap</h1>
-      <ul>{links.map((href) => <li key={href}><Link href={href}>{href}</Link></li>)}</ul>
-    </main>
-  );
+export default function Page() {
+  const params = (useParams() || {}) as Record<string, string>;
+  return <RouteScreen route={Route} params={params} />;
 }

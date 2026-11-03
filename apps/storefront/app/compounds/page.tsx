@@ -1,14 +1,10 @@
-import Link from "next/link";
-import research from "@orp/config/research-index.json";
+"use client";
 
-export const metadata = { title: "Compounds", alternates: { canonical: "/compounds" } };
+import { useParams } from "next/navigation";
+import { RouteScreen } from "@/shims/router";
+import { Route } from "@/views/compounds.index";
 
-export default function CompoundsPage() {
-  const compounds = research.filter((entry) => entry.page_type === "compound");
-  return (
-    <main id="main-content" className="container-x" style={{ padding: "2.5rem 0 4rem" }}>
-      <h1>Compounds</h1>
-      <ul>{compounds.map((entry) => <li key={entry.path}><Link href={entry.path}>{entry.title}</Link></li>)}</ul>
-    </main>
-  );
+export default function Page() {
+  const params = (useParams() || {}) as Record<string, string>;
+  return <RouteScreen route={Route} params={params} />;
 }

@@ -3,6 +3,8 @@
 @source "../views";
 @source "../app";
 @source "../shims";
+@source "../lib";
+@source "../content";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));

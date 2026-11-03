@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter as useNextRouter, useSearchParams } from "next/navigation";
-import { createContext, createElement, useContext, type ReactNode } from "react";
+import { createContext, createElement, Suspense, useContext, type ReactNode } from "react";
 
 const RouteDataContext = createContext<{ params: Record<string, string>; loaderData: unknown }>({ params: {}, loaderData: undefined });
 
@@ -12,7 +12,7 @@ export function RouteScreen({ route, params }: { route: any; params: Record<stri
   try { loaderData = route.loader ? route.loader({ params }) : undefined; } catch (e) { if ((e as any)?.notFound) { const { notFound } = require("next/navigation"); notFound(); } throw e; }
   const Screen = route.component;
   if (!Screen) return null;
-  return createElement(RouteDataContext.Provider, { value: { params, loaderData } }, createElement(Screen));
+  return createElement(Suspense, { fallback: null }, createElement(RouteDataContext.Provider, { value: { params, loaderData } }, createElement(Screen)));
 }
 
 
@@ -105,8 +105,10 @@ export function createFileRoute(_path: string) {
     return {
       useParams: () => useContext(RouteDataContext).params,
       useLoaderData: () => useContext(RouteDataContext).loaderData as any,
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      useSearch: () => { const sp = useSearchParams(); const raw = Object.fromEntries(sp ? sp.entries() : []); const v = (config as any).validateSearch; try { return v ? v(raw) : raw; } catch { return v ? v({}) : raw; } },
       ...config,
-    } as T & { useParams: () => any; useLoaderData: () => any };
+    } as T & { useParams: () => any; useLoaderData: () => any; useSearch: () => any };
   };
 }
 
