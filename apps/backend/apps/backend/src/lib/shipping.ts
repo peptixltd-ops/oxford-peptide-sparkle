@@ -2,7 +2,7 @@
 
 const FREE_FROM = 12
 
-export function quoteShipping(subtotal: number, country: string, method = "express") {
+export function quoteShipping(subtotal: number, country: string, method = "standard") {
   const code = String(country || "").trim().toUpperCase()
   const goods = Number(subtotal)
   if (!Number.isFinite(goods) || goods < 0) throw new Error("A valid goods subtotal is required to quote shipping.")
@@ -12,7 +12,7 @@ export function quoteShipping(subtotal: number, country: string, method = "expre
   if (code !== "GB") {
     return { country: code, method: "international", amount: 15, label: "International Shipping" }
   }
-  const selected = method === "standard" ? "standard" : "express"
+  const selected = method === "express" ? "express" : "standard"
   const paid = selected === "standard" ? 3.99 : 5.99
   const amount = goods >= FREE_FROM ? 0 : paid
   const label = selected === "standard" ? "UK Standard" : "UK Express"

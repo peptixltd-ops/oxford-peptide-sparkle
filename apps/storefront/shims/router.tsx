@@ -2,7 +2,19 @@
 
 import NextLink from "next/link";
 import { usePathname, useRouter as useNextRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { createContext, createElement, useContext, type ReactNode } from "react";
+
+const RouteDataContext = createContext<{ params: Record<string, string>; loaderData: unknown }>({ params: {}, loaderData: undefined });
+
+/** Render a ported route: runs its loader with Next params and exposes Route.useParams/useLoaderData. */
+export function RouteScreen({ route, params }: { route: any; params: Record<string, string> }) {
+  let loaderData: unknown;
+  try { loaderData = route.loader ? route.loader({ params }) : undefined; } catch (e) { if ((e as any)?.notFound) { const { notFound } = require("next/navigation"); notFound(); } throw e; }
+  const Screen = route.component;
+  if (!Screen) return null;
+  return createElement(RouteDataContext.Provider, { value: { params, loaderData } }, createElement(Screen));
+}
+
 
 type Params = Record<string, string | number | undefined>;
 type Search = Record<string, string | number | undefined> | string;
@@ -90,7 +102,11 @@ export function useRouter() {
 
 export function createFileRoute(_path: string) {
   return function defineRoute<T extends { component?: unknown }>(config: T) {
-    return config;
+    return {
+      useParams: () => useContext(RouteDataContext).params,
+      useLoaderData: () => useContext(RouteDataContext).loaderData as any,
+      ...config,
+    } as T & { useParams: () => any; useLoaderData: () => any };
   };
 }
 

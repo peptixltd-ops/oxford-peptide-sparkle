@@ -14,7 +14,7 @@ export default function CheckoutPage() {
   const [subtotal, setSubtotal] = useState(0);
   const [cartId, setCartId] = useState("");
   const [country, setCountry] = useState("GB");
-  const [method, setMethod] = useState("express");
+  const [method, setMethod] = useState("standard");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [code, setCode] = useState("");
@@ -114,8 +114,8 @@ export default function CheckoutPage() {
         {methods.includes("express") && (
           <fieldset>
             <legend>UK delivery</legend>
-            <label><input type="radio" name="method" checked={method === "express"} onChange={() => setMethod("express")} /> Express, 1–2 days</label>
-            <label style={{ marginLeft: 12 }}><input type="radio" name="method" checked={method === "standard"} onChange={() => setMethod("standard")} /> Standard, 3–5 days</label>
+            <label><input type="radio" name="method" checked={method === "standard"} onChange={() => setMethod("standard")} /> Standard (Royal Mail Tracked 24, next working day)</label>
+            <label style={{ marginLeft: 12 }}><input type="radio" name="method" checked={method === "express"} onChange={() => setMethod("express")} /> Express (priority Royal Mail)</label>
           </fieldset>
         )}
         <p>{quoteError || (quote ? `${quote.label}: ${quote.amount === 0 ? "Free" : formatGbp(quote.amount)}` : null)} · Goods {formatGbp(subtotal)}{code ? ` · Code ${code} will be applied` : ""}</p>

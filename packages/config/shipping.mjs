@@ -8,8 +8,8 @@ export const SHIPPING_RULES = {
   currency: "gbp",
   freeFromGbp: 12,
   uk: {
-    express: { amount: 5.99, label: "UK Express", days: "1–2 days" },
-    standard: { amount: 3.99, label: "UK Standard", days: "3–5 days" },
+    express: { amount: 5.99, label: "UK Express", days: "Priority Royal Mail" },
+    standard: { amount: 3.99, label: "UK Standard", days: "Royal Mail Tracked 24, next working day" },
   },
   international: { amount: 15, label: "International Shipping", days: "Varies by destination" },
   excluded: ["NO", "RU", "BY"],
@@ -27,7 +27,7 @@ export function normaliseCountry(country) {
   return String(country || "").trim().toUpperCase();
 }
 
-export function quoteShipping(subtotal, country, method = "express") {
+export function quoteShipping(subtotal, country, method = "standard") {
   const code = normaliseCountry(country);
   const goods = Number(subtotal);
   if (!Number.isFinite(goods) || goods < 0) {
@@ -44,7 +44,7 @@ export function quoteShipping(subtotal, country, method = "express") {
       currency: "gbp",
     };
   }
-  const selected = method === "standard" ? "standard" : "express";
+  const selected = method === "express" ? "express" : "standard";
   const tier = SHIPPING_RULES.uk[selected];
   const amount = goods >= SHIPPING_RULES.freeFromGbp ? 0 : tier.amount;
   return {
@@ -60,5 +60,5 @@ export function shippingMethodsFor(country) {
   const code = normaliseCountry(country);
   if (EXCLUDED_REASONS[code]) return [];
   if (code !== "GB") return ["international"];
-  return ["express", "standard"];
+  return ["standard", "express"];
 }

@@ -7,8 +7,8 @@ function Page() {
   return (
     <LegalPage eyebrow="POLICIES" title="Shipping Policy" updated="January 2026">
       <P>
-        UK delivery is free on orders of £12 or more. Under £12, Standard delivery is £3.99
-        and Express delivery is £5.99. International delivery is a flat £15 regardless of
+        UK delivery is free on orders of £12 or more. Under £12, Standard delivery (Royal Mail Tracked 24, next working day) is £3.99
+        and Express delivery (priority Royal Mail) is £5.99. International delivery is a flat £15 regardless of
         order value, excluding Russia and Belarus.
       </P>
       <P>

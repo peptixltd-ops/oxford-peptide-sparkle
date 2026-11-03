@@ -186,14 +186,14 @@ export default async function initial_data_seed({ container }: { container: Medu
         name: "UK Express",
         service_zone_id: ukZone.id,
         data: { method: "express" },
-        type: { label: "UK Express", description: "1–2 days. Free from £12.", code: "uk-express" },
+        type: { label: "UK Express", description: "Priority Royal Mail. £5.99 under £12.", code: "uk-express" },
       },
       {
         ...optionBase,
         name: "UK Standard",
         service_zone_id: ukZone.id,
         data: { method: "standard" },
-        type: { label: "UK Standard", description: "3–5 days. Free from £12.", code: "uk-standard" },
+        type: { label: "UK Standard", description: "Royal Mail Tracked 24, next working day. £3.99, free from £12.", code: "uk-standard" },
       },
       {
         ...optionBase,

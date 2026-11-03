@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const cartId = String(body.cart_id || "");
   const country = String(body.country || "").toUpperCase();
-  const method = body.method === "standard" ? "standard" : body.method === "international" ? "international" : "express";
+  const method = body.method === "standard" ? "standard" : body.method === "international" ? "international" : "standard";
   if (!cartId) return NextResponse.json({ error: "Missing basket." }, { status: 400 });
   if (body.approved !== true || body.last4 !== "4242") {
     return NextResponse.json({ error: "Sandbox payment was declined. Use the test card ending 4242." }, { status: 402 });

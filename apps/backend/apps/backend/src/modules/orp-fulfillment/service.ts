@@ -25,7 +25,7 @@ class OrpFulfillmentProviderService extends AbstractFulfillmentProviderService {
   }
 
   async calculatePrice(optionData: Record<string, unknown>, data: Record<string, unknown>, context: Record<string, unknown>) {
-    const method = String(optionData?.method || data?.method || "express")
+    const method = String(optionData?.method || data?.method || "standard")
     const address = (context?.shipping_address || {}) as { country_code?: string }
     const quote = quoteShipping(
       goodsSubtotal(context as { items?: Array<{ unit_price?: unknown; quantity?: unknown }>; item_total?: unknown }),
