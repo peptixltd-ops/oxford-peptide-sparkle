@@ -8,8 +8,8 @@ export const SHIPPING_RULES = {
   currency: "gbp",
   freeFromGbp: 12,
   uk: {
-    express: { amount: 3.99, label: "UK Express", days: "1–2 days" },
-    standard: { amount: 5.99, label: "UK Standard", days: "3–5 days" },
+    express: { amount: 5.99, label: "UK Express", days: "1–2 days" },
+    standard: { amount: 3.99, label: "UK Standard", days: "3–5 days" },
   },
   international: { amount: 15, label: "International Shipping", days: "Varies by destination" },
   excluded: ["NO", "RU", "BY"],

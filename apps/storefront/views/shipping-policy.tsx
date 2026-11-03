@@ -7,9 +7,12 @@ function Page() {
   return (
     <LegalPage eyebrow="POLICIES" title="Shipping Policy" updated="January 2026">
       <P>
-        UK delivery is free on orders of £12 or more. Under £12, Express delivery is £3.99
-        and Standard delivery is £5.99. International delivery is a flat £15 regardless of
+        UK delivery is free on orders of £12 or more. Under £12, Standard delivery is £3.99
+        and Express delivery is £5.99. International delivery is a flat £15 regardless of
         order value, excluding Russia and Belarus.
+      </P>
+      <P>
+        All UK orders are sent by Royal Mail Tracked 24: next working day delivery (Tracked 24).
       </P>
       <P>
         Please refer to our Frequently Asked Questions (FAQ) page for complete shipping and
@@ -29,6 +32,6 @@ function Page() {
 }
 
 export const Route = createFileRoute("/shipping-policy")({
-  head: () => seo({ path: "/shipping-policy", title: 'Shipping Policy — Oxford Research Peptides', description: 'Research-only orders: UK delivery free from £12; under £12 Express £3.99 / Standard £5.99. International flat £15, excluding Russia and Belarus.' }),
+  head: () => seo({ path: "/shipping-policy", title: 'Shipping Policy — Oxford Research Peptides', description: 'Research-only orders: UK delivery free from £12; under £12 Standard £3.99 / Express £5.99. International flat £15, excluding Russia and Belarus.' }),
   component: Page,
 });

@@ -13,7 +13,7 @@ export function quoteShipping(subtotal: number, country: string, method = "expre
     return { country: code, method: "international", amount: 15, label: "International Shipping" }
   }
   const selected = method === "standard" ? "standard" : "express"
-  const paid = selected === "standard" ? 5.99 : 3.99
+  const paid = selected === "standard" ? 3.99 : 5.99
   const amount = goods >= FREE_FROM ? 0 : paid
   const label = selected === "standard" ? "UK Standard" : "UK Express"
   return { country: code, method: selected, amount, label: amount === 0 ? `${label} (free over £12)` : label }
