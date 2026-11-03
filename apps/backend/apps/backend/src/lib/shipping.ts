@@ -1,6 +1,6 @@
 /** Keep in sync with packages/config/shipping.mjs. Amounts are major GBP units. */
 
-const FREE_FROM = 12
+const FREE_FROM = { standard: 12, express: 20 } as const
 
 export function quoteShipping(subtotal: number, country: string, method = "standard") {
   const code = String(country || "").trim().toUpperCase()
@@ -14,9 +14,9 @@ export function quoteShipping(subtotal: number, country: string, method = "stand
   }
   const selected = method === "express" ? "express" : "standard"
   const paid = selected === "standard" ? 3.99 : 5.99
-  const amount = goods >= FREE_FROM ? 0 : paid
+  const amount = goods >= FREE_FROM[selected] ? 0 : paid
   const label = selected === "standard" ? "UK Standard" : "UK Express"
-  return { country: code, method: selected, amount, label: amount === 0 ? `${label} (free over £12)` : label }
+  return { country: code, method: selected, amount, label: amount === 0 ? `${label} (free from £${FREE_FROM[selected]})` : label }
 }
 
 export function goodsSubtotal(context: { items?: Array<{ unit_price?: unknown; quantity?: unknown }>; item_total?: unknown }) {

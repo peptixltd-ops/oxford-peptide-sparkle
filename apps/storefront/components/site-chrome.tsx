@@ -83,7 +83,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     <>
       <a href="#main-content" className="sr-only">Skip to content</a>
       <div className="on-navy" style={{ background: "var(--navy-deep)", color: "var(--bone)", fontSize: 12, textAlign: "center", padding: "0.45rem 1rem" }}>
-        UK delivery free from £12 · Orders before 2pm UK are dispatched the same working day · Research use only
+        UK Standard delivery free from £12, Express free from £20 · Orders before 2pm UK are dispatched the same working day · Research use only
       </div>
       <header style={{ background: "white", borderBottom: "1px solid var(--border)", position: "sticky", top: 0, zIndex: 20 }}>
         <div className="container-x" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 80, gap: 16 }}>

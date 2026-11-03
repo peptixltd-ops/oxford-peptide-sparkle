@@ -255,7 +255,7 @@ export function CartDrawer() {
             </div>
             <p className="flex items-center gap-2 border-l-2 border-gold bg-bone px-3 py-2 text-xs font-semibold text-navy-deep">
               <Truck className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-              <span>Free UK delivery when you spend £12 or more</span>
+              <span>Free UK Standard delivery from £12 · free Express from £20</span>
             </p>
             <p className="text-[11px] text-muted-foreground">Next working day delivery (Tracked 24)</p>
             <div className="flex justify-between pt-3 border-t border-border font-display text-lg font-medium">

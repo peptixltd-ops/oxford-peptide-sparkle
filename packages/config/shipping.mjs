@@ -8,8 +8,8 @@ export const SHIPPING_RULES = {
   currency: "gbp",
   freeFromGbp: 12,
   uk: {
-    express: { amount: 5.99, label: "UK Express", days: "Priority Royal Mail" },
-    standard: { amount: 3.99, label: "UK Standard", days: "Royal Mail Tracked 24, next working day" },
+    express: { amount: 5.99, freeFromGbp: 20, label: "UK Express", days: "Priority Royal Mail" },
+    standard: { amount: 3.99, freeFromGbp: 12, label: "UK Standard", days: "Royal Mail Tracked 24, next working day" },
   },
   international: { amount: 15, label: "International Shipping", days: "Varies by destination" },
   excluded: ["NO", "RU", "BY"],
@@ -46,12 +46,12 @@ export function quoteShipping(subtotal, country, method = "standard") {
   }
   const selected = method === "express" ? "express" : "standard";
   const tier = SHIPPING_RULES.uk[selected];
-  const amount = goods >= SHIPPING_RULES.freeFromGbp ? 0 : tier.amount;
+  const amount = goods >= tier.freeFromGbp ? 0 : tier.amount;
   return {
     country: code,
     method: selected,
     amount,
-    label: amount === 0 ? `${tier.label} (free over £12)` : tier.label,
+    label: amount === 0 ? `${tier.label} (free from £${tier.freeFromGbp})` : tier.label,
     currency: "gbp",
   };
 }

@@ -114,6 +114,7 @@ export default async function initial_data_seed({ container }: { container: Medu
           ...DEFAULT_REGION_STORE_POLICIES,
           vat_status: "unconfigured",
           free_shipping_threshold_gbp: 12,
+          uk_express_free_from_gbp: 20,
           uk_express_gbp: 5.99,
           uk_standard_gbp: 3.99,
           international_flat_gbp: 15,
@@ -186,7 +187,7 @@ export default async function initial_data_seed({ container }: { container: Medu
         name: "UK Express",
         service_zone_id: ukZone.id,
         data: { method: "express" },
-        type: { label: "UK Express", description: "Priority Royal Mail. £5.99 under £12.", code: "uk-express" },
+        type: { label: "UK Express", description: "Priority Royal Mail. £5.99, free from £20.", code: "uk-express" },
       },
       {
         ...optionBase,

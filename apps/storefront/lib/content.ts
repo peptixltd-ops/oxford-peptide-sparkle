@@ -22,7 +22,7 @@ export const pages: Record<string, { title: string; description: string; paragra
     description: "Dispatch, delivery, payment and research-use questions for Oxford Research Peptides.",
     paragraphs: [
       "Orders placed before 2pm (UK time) on a working day are dispatched the same day. UK orders are sent by Royal Mail Tracked 24, usually delivered the next working day.",
-      "UK delivery is free on orders of £12 or more. Under £12, Standard delivery (Royal Mail Tracked 24, next working day) is £3.99 and Express delivery (priority Royal Mail) is £5.99. International delivery is a flat £15. Norway is excluded. Russia and Belarus are not served.",
+      "UK Standard delivery (Royal Mail Tracked 24, next working day) is £3.99, or free on orders of £12 or more. UK Express delivery (priority Royal Mail) is £5.99, or free on orders of £20 or more. International delivery is a flat £15. Norway is excluded. Russia and Belarus are not served.",
       "We accept card payments and Pay by Bank on the current Shopify checkout. This Medusa staging checkout uses a sandbox card provider only. No live charges are taken here.",
       "Every batch ships with a certificate of analysis. Products are supplied strictly as reference compounds for in-vitro laboratory research and are not medicines.",
       "Due to the nature of the products we are unable to accept returns. Issues are resolved by emailing info@oxfordresearchpeptides.com with the order number.",
@@ -76,7 +76,7 @@ export const pages: Record<string, { title: string; description: string; paragra
     title: "Shipping Policy",
     description: "UK and international delivery for Oxford Research Peptides.",
     paragraphs: [
-      "UK delivery is free on orders of £12 or more. Under £12, Standard delivery (Royal Mail Tracked 24, next working day) is £3.99 and Express delivery (priority Royal Mail) is £5.99. International delivery is a flat £15, excluding Norway. Russia and Belarus are not served.",
+      "UK Standard delivery (Royal Mail Tracked 24, next working day) is £3.99, or free on orders of £12 or more. UK Express delivery (priority Royal Mail) is £5.99, or free on orders of £20 or more. International delivery is a flat £15, excluding Norway. Russia and Belarus are not served.",
       "Orders placed before 2pm UK time on a working day are dispatched the same day by Royal Mail Tracked 24 for UK addresses.",
     ],
   },

@@ -156,7 +156,7 @@ function CartPage() {
                 <div className="space-y-3 text-sm border-b border-border pb-4 mb-4">
                   <div className="flex justify-between"><span>Subtotal</span><span>{fmt(subtotal)}</span></div>
                   <div className="flex justify-between"><span>Shipping</span><span className="font-semibold">{shipping === 0 ? "Free" : fmt(shipping)}</span></div>
-                  <p className="text-[11px] text-muted-foreground">UK delivery is free on orders of £12 or more. Under £12: Standard £3.99 / Express £5.99. International delivery: flat £15.</p>
+                  <p className="text-[11px] text-muted-foreground">UK Standard (Tracked 24): £3.99, free from £12. UK Express (priority): £5.99, free from £20. International delivery: flat £15.</p>
                   <p className="text-[11px] text-muted-foreground">Next working day delivery (Tracked 24)</p>
                   {promotionActive && (
                     <div className="flex justify-between text-gold"><span>{CART_PROMOTION.code} – {CART_PROMOTION.percent}% off applied</span><span className="font-semibold">-{fmt(promotionDiscount)}</span></div>
