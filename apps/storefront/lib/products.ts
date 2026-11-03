@@ -34,6 +34,64 @@ const vialSemaxAsset = { url: "/products/semax.webp" };
 const vialSemax = vialSemaxAsset.url;
 const vialBpc157Asset = { url: "/products/bpc-157.webp" };
 const vialBpc157 = vialBpc157Asset.url;
+const vialEloralintideAsset = { url: "/products/eloralintide.webp" };
+const vialEloralintide = vialEloralintideAsset.url;
+const vialMelanotan2Asset = { url: "/products/melanotan-2.webp" };
+const vialMelanotan2 = vialMelanotan2Asset.url;
+const vialMelanotan1Asset = { url: "/products/melanotan-1.webp" };
+const vialMelanotan1 = vialMelanotan1Asset.url;
+const vialCjc1295IpamorelinAsset = { url: "/products/cjc-1295-ipamorelin.webp" };
+const vialCjc1295Ipamorelin = vialCjc1295IpamorelinAsset.url;
+const vialKpvAsset = { url: "/products/kpv.webp" };
+const vialKpv = vialKpvAsset.url;
+const vialSnap8Asset = { url: "/products/snap-8.webp" };
+const vialSnap8 = vialSnap8Asset.url;
+const vialAod9604Asset = { url: "/products/aod-9604.webp" };
+const vialAod9604 = vialAod9604Asset.url;
+const vialDsipAsset = { url: "/products/dsip.webp" };
+const vialDsip = vialDsipAsset.url;
+const vialKisspeptin10Asset = { url: "/products/kisspeptin-10.webp" };
+const vialKisspeptin10 = vialKisspeptin10Asset.url;
+const vialOxytocinAcetateAsset = { url: "/products/oxytocin-acetate.webp" };
+const vialOxytocinAcetate = vialOxytocinAcetateAsset.url;
+const vialSermorelinAcetateAsset = { url: "/products/sermorelin-acetate.webp" };
+const vialSermorelinAcetate = vialSermorelinAcetateAsset.url;
+const vialPinealonAsset = { url: "/products/pinealon.webp" };
+const vialPinealon = vialPinealonAsset.url;
+const vialTesamorelinIpamorelinAsset = { url: "/products/tesamorelin-ipamorelin.webp" };
+const vialTesamorelinIpamorelin = vialTesamorelinIpamorelinAsset.url;
+const vialCjc1295NoDacAsset = { url: "/products/cjc-1295-no-dac.webp" };
+const vialCjc1295NoDac = vialCjc1295NoDacAsset.url;
+const vial5Amino1mqAsset = { url: "/products/5-amino-1mq.webp" };
+const vial5Amino1mq = vial5Amino1mqAsset.url;
+const vialAceticAcidWaterAsset = { url: "/products/acetic-acid-water.webp" };
+const vialAceticAcidWater = vialAceticAcidWaterAsset.url;
+const vialAce031Asset = { url: "/products/ace-031.webp" };
+const vialAce031 = vialAce031Asset.url;
+const vialAhkCuAsset = { url: "/products/ahk-cu.webp" };
+const vialAhkCu = vialAhkCuAsset.url;
+const vialAra290Asset = { url: "/products/ara-290.webp" };
+const vialAra290 = vialAra290Asset.url;
+const vialCartalaxAsset = { url: "/products/cartalax.webp" };
+const vialCartalax = vialCartalaxAsset.url;
+const vialGlutathioneAsset = { url: "/products/glutathione.webp" };
+const vialGlutathione = vialGlutathioneAsset.url;
+const vialGonadorelinAsset = { url: "/products/gonadorelin.webp" };
+const vialGonadorelin = vialGonadorelinAsset.url;
+const vialLl37Asset = { url: "/products/ll-37.webp" };
+const vialLl37 = vialLl37Asset.url;
+const vialOvagenAsset = { url: "/products/ovagen.webp" };
+const vialOvagen = vialOvagenAsset.url;
+const vialThymosinAlpha1Asset = { url: "/products/thymosin-alpha-1.webp" };
+const vialThymosinAlpha1 = vialThymosinAlpha1Asset.url;
+const vialTestagenAsset = { url: "/products/testagen.webp" };
+const vialTestagen = vialTestagenAsset.url;
+const vialVipAsset = { url: "/products/vip.webp" };
+const vialVip = vialVipAsset.url;
+const vialGhrp2Asset = { url: "/products/ghrp-2.webp" };
+const vialGhrp2 = vialGhrp2Asset.url;
+const vialGhrp6Asset = { url: "/products/ghrp-6.webp" };
+const vialGhrp6 = vialGhrp6Asset.url;
 
 export type Variant = { id: string; label: string; price: number };
 
@@ -111,7 +169,7 @@ export const products: Product[] = [
     img: vialBpcTb500,
     accent: "#5a3a8a",
     description: "Combined BPC-157 and TB-500 reference standard blend. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("20mg-blend", 36, "20mg blend")],
+    variants: [v("20mg-blend", 60, "20mg blend")],
   },
   {
     slug: "ipamorelin",
@@ -211,6 +269,267 @@ export const products: Product[] = [
     accent: "#5a3a8a",
     description: "Synthetic pentadecapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
     variants: [v("5mg", 11), v("10mg", 18)],
+  },
+  {
+    slug: "eloralintide",
+    name: "Eloralintide",
+    purity: ">99% Purity",
+    img: vialEloralintide,
+    accent: "#1d4f8a",
+    description: "Eloralintide is an amylin receptor agonist peptide studied in metabolic and appetite-signalling research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 65)],
+  },
+  {
+    slug: "melanotan-2",
+    name: "Melanotan 2",
+    purity: ">99% Purity",
+    img: vialMelanotan2,
+    accent: "#a37423",
+    description: "Melanotan 2 is a synthetic analogue of alpha-melanocyte stimulating hormone studied in melanocortin receptor research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 24)],
+  },
+  {
+    slug: "melanotan-1",
+    name: "Melanotan 1",
+    purity: ">99% Purity",
+    img: vialMelanotan1,
+    accent: "#1f6b6b",
+    description: "Melanotan 1 (afamelanotide) is a linear alpha-MSH analogue studied in melanogenesis and melanocortin research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 27)],
+  },
+  {
+    slug: "cjc-1295-ipamorelin",
+    name: "CJC-1295 / Ipamorelin",
+    purity: ">99% Purity",
+    img: vialCjc1295Ipamorelin,
+    accent: "#7a1f2b",
+    description: "CJC-1295 / Ipamorelin is a combined GHRH analogue and ghrelin receptor agonist blend studied in growth hormone secretion research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 66)],
+  },
+  {
+    slug: "kpv",
+    name: "KPV",
+    purity: ">99% Purity",
+    img: vialKpv,
+    accent: "#5a3a8a",
+    description: "KPV is a tripeptide fragment of alpha-MSH studied in inflammation and immune signalling research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 42)],
+  },
+  {
+    slug: "snap-8",
+    name: "SNAP-8",
+    purity: ">99% Purity",
+    img: vialSnap8,
+    accent: "#1d4f8a",
+    description: "SNAP-8 is an octapeptide studied in neuromuscular signalling and SNARE complex research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 25)],
+  },
+  {
+    slug: "aod-9604",
+    name: "AOD-9604",
+    purity: ">99% Purity",
+    img: vialAod9604,
+    accent: "#a37423",
+    description: "AOD-9604 is a modified fragment of human growth hormone (176-191) studied in lipid metabolism research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("5mg", 43)],
+  },
+  {
+    slug: "dsip",
+    name: "DSIP",
+    purity: ">99% Purity",
+    img: vialDsip,
+    accent: "#1f6b6b",
+    description: "DSIP (delta sleep-inducing peptide) is a neuropeptide studied in sleep regulation and neuroendocrine research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 33)],
+  },
+  {
+    slug: "kisspeptin-10",
+    name: "Kisspeptin-10",
+    purity: ">99% Purity",
+    img: vialKisspeptin10,
+    accent: "#7a1f2b",
+    description: "Kisspeptin-10 is a decapeptide studied in GPR54 receptor and reproductive hormone axis research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 50)],
+  },
+  {
+    slug: "oxytocin-acetate",
+    name: "Oxytocin Acetate",
+    purity: ">99% Purity",
+    img: vialOxytocinAcetate,
+    accent: "#5a3a8a",
+    description: "Oxytocin Acetate is a nonapeptide studied in neuroendocrine and social behaviour signalling research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 43)],
+  },
+  {
+    slug: "sermorelin-acetate",
+    name: "Sermorelin Acetate",
+    purity: ">99% Purity",
+    img: vialSermorelinAcetate,
+    accent: "#1d4f8a",
+    description: "Sermorelin Acetate is a GHRH (1-29) analogue studied in growth hormone releasing hormone research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 55)],
+  },
+  {
+    slug: "pinealon",
+    name: "Pinealon",
+    purity: ">99% Purity",
+    img: vialPinealon,
+    accent: "#a37423",
+    description: "Pinealon is a short tripeptide bioregulator studied in neurological and cellular ageing research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 45), v("20mg", 65)],
+  },
+  {
+    slug: "tesamorelin-ipamorelin",
+    name: "Tesamorelin / Ipamorelin",
+    purity: ">99% Purity",
+    img: vialTesamorelinIpamorelin,
+    accent: "#1f6b6b",
+    description: "Tesamorelin / Ipamorelin is a combined GHRH analogue and ghrelin receptor agonist blend studied in growth hormone axis research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("17mg", 99)],
+  },
+  {
+    slug: "cjc-1295-no-dac",
+    name: "CJC-1295 No DAC",
+    purity: ">99% Purity",
+    img: vialCjc1295NoDac,
+    accent: "#7a1f2b",
+    description: "CJC-1295 No DAC (modified GRF 1-29) is a GHRH analogue studied in pulsatile growth hormone release research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 83)],
+  },
+  {
+    slug: "5-amino-1mq",
+    name: "5-Amino-1MQ",
+    purity: ">99% Purity",
+    img: vial5Amino1mq,
+    accent: "#5a3a8a",
+    description: "5-Amino-1MQ is a small molecule NNMT inhibitor studied in cellular metabolism and NAD+ pathway research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 26), v("50mg", 95)],
+  },
+  {
+    slug: "acetic-acid-water",
+    name: "Acetic Acid Water",
+    purity: "Sterile Diluent",
+    img: vialAceticAcidWater,
+    accent: "#9aa0a6",
+    description: "Acetic Acid Water (0.6%) is a sterile diluent used for reconstitution in laboratory research. For in vitro research use only.",
+    variants: [v("10mL", 6)],
+  },
+  {
+    slug: "ace-031",
+    name: "ACE-031",
+    purity: ">99% Purity",
+    img: vialAce031,
+    accent: "#a37423",
+    description: "ACE-031 is a soluble activin receptor type IIB fusion protein studied in myostatin pathway research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("1mg", 45)],
+  },
+  {
+    slug: "ahk-cu",
+    name: "AHK-Cu",
+    purity: ">99% Purity",
+    img: vialAhkCu,
+    accent: "#1f6b6b",
+    description: "AHK-Cu is a copper-binding tripeptide studied in hair follicle and dermal research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("100mg", 45)],
+  },
+  {
+    slug: "ara-290",
+    name: "ARA-290",
+    purity: ">99% Purity",
+    img: vialAra290,
+    accent: "#7a1f2b",
+    description: "ARA-290 (cibinetide) is an erythropoietin-derived peptide studied in innate repair receptor research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 49)],
+  },
+  {
+    slug: "cartalax",
+    name: "Cartalax",
+    purity: ">99% Purity",
+    img: vialCartalax,
+    accent: "#5a3a8a",
+    description: "Cartalax is a short peptide bioregulator studied in cartilage and connective tissue research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("20mg", 50)],
+  },
+  {
+    slug: "glutathione",
+    name: "Glutathione",
+    purity: ">99% Purity",
+    img: vialGlutathione,
+    accent: "#1d4f8a",
+    description: "Glutathione is a tripeptide antioxidant studied in oxidative stress and cellular redox research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("1500mg", 75)],
+  },
+  {
+    slug: "gonadorelin",
+    name: "Gonadorelin",
+    purity: ">99% Purity",
+    img: vialGonadorelin,
+    accent: "#a37423",
+    description: "Gonadorelin is a synthetic GnRH decapeptide studied in hypothalamic-pituitary-gonadal axis research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("2mg", 18)],
+  },
+  {
+    slug: "ll-37",
+    name: "LL-37",
+    purity: ">99% Purity",
+    img: vialLl37,
+    accent: "#1f6b6b",
+    description: "LL-37 is a human cathelicidin antimicrobial peptide studied in innate immunity research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("5mg", 72)],
+  },
+  {
+    slug: "ovagen",
+    name: "Ovagen",
+    purity: ">99% Purity",
+    img: vialOvagen,
+    accent: "#7a1f2b",
+    description: "Ovagen is a short peptide bioregulator studied in hepatic and gastrointestinal tissue research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("20mg", 55)],
+  },
+  {
+    slug: "thymosin-alpha-1",
+    name: "Thymosin Alpha-1",
+    purity: ">99% Purity",
+    img: vialThymosinAlpha1,
+    accent: "#5a3a8a",
+    description: "Thymosin Alpha-1 is a 28-amino-acid thymic peptide studied in immune modulation research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 43)],
+  },
+  {
+    slug: "testagen",
+    name: "Testagen",
+    purity: ">99% Purity",
+    img: vialTestagen,
+    accent: "#1d4f8a",
+    description: "Testagen is a short peptide bioregulator studied in endocrine and testicular tissue research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("20mg", 53)],
+  },
+  {
+    slug: "vip",
+    name: "VIP",
+    purity: ">99% Purity",
+    img: vialVip,
+    accent: "#a37423",
+    description: "VIP (vasoactive intestinal peptide) is a 28-amino-acid neuropeptide studied in vascular and immune signalling research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 65)],
+  },
+  {
+    slug: "ghrp-2",
+    name: "GHRP-2",
+    purity: ">99% Purity",
+    img: vialGhrp2,
+    accent: "#1f6b6b",
+    description: "GHRP-2 is a synthetic hexapeptide ghrelin receptor agonist studied in growth hormone secretion research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 28)],
+  },
+  {
+    slug: "ghrp-6",
+    name: "GHRP-6",
+    purity: ">99% Purity",
+    img: vialGhrp6,
+    accent: "#7a1f2b",
+    description: "GHRP-6 is a synthetic hexapeptide ghrelin receptor agonist studied in growth hormone and appetite signalling research. Purity ≥99% (HPLC Verified), Lyophilized Powder, Storage -20°C or lower. For in vitro research use only.",
+    variants: [v("10mg", 28)],
   },
 ];
 

@@ -1,0 +1,750 @@
+[
+ {
+  "slug": "retatrutide",
+  "name": "RT GLP",
+  "purity": ">99% Purity",
+  "description": "Triple agonist research peptide (GLP-1 / GIP / glucagon receptor ligand). Lyophilised powder supplied in a sealed vial for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/b2aedd84-7e98-4ee6-ad6e-78b6135bd903/orp-retatrutide.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 45.0,
+    "label": "10mg"
+   },
+   {
+    "id": "20mg",
+    "price": 72.0,
+    "label": "20mg"
+   },
+   {
+    "id": "30mg",
+    "price": 95.0,
+    "label": "30mg"
+   },
+   {
+    "id": "40mg",
+    "price": 108.0,
+    "label": "40mg"
+   },
+   {
+    "id": "50mg",
+    "price": 122.0,
+    "label": "50mg"
+   },
+   {
+    "id": "60mg",
+    "price": 135.0,
+    "label": "60mg"
+   }
+  ]
+ },
+ {
+  "slug": "tirzepatide",
+  "name": "Tirzepatide",
+  "purity": ">99% Purity",
+  "description": "Dual GIP / GLP-1 receptor ligand reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/5f21cb38-d6e0-46a0-8819-4efff0175725/orp-tirzepatide.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 45.0,
+    "label": "10mg"
+   },
+   {
+    "id": "15mg",
+    "price": 54.0,
+    "label": "15mg"
+   },
+   {
+    "id": "20mg",
+    "price": 63.0,
+    "label": "20mg"
+   },
+   {
+    "id": "30mg",
+    "price": 77.0,
+    "label": "30mg"
+   },
+   {
+    "id": "40mg",
+    "price": 90.0,
+    "label": "40mg"
+   },
+   {
+    "id": "50mg",
+    "price": 104.0,
+    "label": "50mg"
+   },
+   {
+    "id": "60mg",
+    "price": 113.0,
+    "label": "60mg"
+   }
+  ]
+ },
+ {
+  "slug": "ghk-cu",
+  "name": "GHK-Cu",
+  "purity": "99.93% Purity",
+  "description": "Copper tripeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/0f976288-886d-42d7-a06d-179afa11db5a/orp-ghk-cu.webp",
+  "variants": [
+   {
+    "id": "50mg",
+    "price": 16.0,
+    "label": "50mg"
+   }
+  ]
+ },
+ {
+  "slug": "mots-c",
+  "name": "MOTS-c",
+  "purity": ">99% Purity",
+  "description": "Mitochondrial-derived peptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/d196f8ac-1e69-41be-a066-bdde72aed8c9/orp-mots-c.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 23.0,
+    "label": "10mg"
+   },
+   {
+    "id": "40mg",
+    "price": 72.0,
+    "label": "40mg"
+   }
+  ]
+ },
+ {
+  "slug": "bacteriostatic-water",
+  "name": "Bacteriostatic Water",
+  "purity": "0.9% Benzyl Alcohol",
+  "description": "Sterile bacteriostatic water (3 mL) for laboratory reconstitution of lyophilised peptides.",
+  "img": "/__l5e/assets-v1/8ebbd98e-e23b-4da7-95d7-731d974465b3/orp-bac-water.webp",
+  "variants": [
+   {
+    "id": "3mL",
+    "price": 6.0,
+    "label": "3mL"
+   },
+   {
+    "id": "10mL",
+    "price": 7.0,
+    "label": "10mL"
+   }
+  ]
+ },
+ {
+  "slug": "nad",
+  "name": "NAD+",
+  "purity": ">99% Purity",
+  "description": "Nicotinamide adenine dinucleotide reference standard. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/1d3bb706-bdf2-492b-be21-efaef336e825/orp-nad.webp",
+  "variants": [
+   {
+    "id": "500mg",
+    "price": 54.0,
+    "label": "500mg"
+   }
+  ]
+ },
+ {
+  "slug": "bpc-tb500",
+  "name": "BPC-157 / TB-500 Mix",
+  "purity": ">99% Purity",
+  "description": "Combined BPC-157 and TB-500 reference standard blend. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/34392f2d-b829-455e-a638-62b3b1fb451f/orp-bpc-tb500-mix.webp",
+  "variants": [
+   {
+    "id": "20mg-blend",
+    "price": 60.0,
+    "label": "20mg blend"
+   }
+  ]
+ },
+ {
+  "slug": "ipamorelin",
+  "name": "Ipamorelin",
+  "purity": ">99% Purity",
+  "description": "Selective GHSR ligand reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/0aa032fc-6b4f-4a07-9552-8487b664e282/orp-ipamorelin.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 41.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "selank",
+  "name": "Selank",
+  "purity": ">99% Purity",
+  "description": "Synthetic heptapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/5710ca07-1d62-4aeb-91f3-ceefc79f0f81/orp-selank.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 22.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "tesamorelin",
+  "name": "Tesamorelin",
+  "purity": ">99% Purity",
+  "description": "GHRH analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/1b13f1e1-a27c-44fb-8470-f3d679160b4f/orp-tesamorelin.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 63.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "klow",
+  "name": "KLOW",
+  "purity": ">99% Purity",
+  "description": "Multi-peptide research blend (KPV, LL-37, GHK-Cu, TB-500). Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/9664ee05-05b7-4949-a825-81b5d64d2df0/orp-klow.webp",
+  "variants": [
+   {
+    "id": "80mg-blend",
+    "price": 50.0,
+    "label": "80mg blend"
+   }
+  ]
+ },
+ {
+  "slug": "tb-500",
+  "name": "TB-500",
+  "purity": ">99% Purity",
+  "description": "Thymosin Beta-4 fragment reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/03685c2a-6dd7-4bc7-aa70-3242a6114f4f/orp-tb-500.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 23.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "igf-lr3",
+  "name": "IGF-1 LR3",
+  "purity": ">99% Purity",
+  "description": "Long Arg3 IGF-1 analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/d3468a0b-fb60-436c-9d83-99f4452d2cb9/orp-igf-lr3.webp",
+  "variants": [
+   {
+    "id": "1mg",
+    "price": 68.0,
+    "label": "1mg"
+   }
+  ]
+ },
+ {
+  "slug": "cagrilintide",
+  "name": "Cagrilintide",
+  "purity": ">99% Purity",
+  "description": "Long-acting amylin analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/d1bddbad-3f72-4b6b-8611-12b9ac7f03f5/orp-cagrilintide.webp",
+  "variants": [
+   {
+    "id": "5mg",
+    "price": 41.0,
+    "label": "5mg"
+   },
+   {
+    "id": "10mg",
+    "price": 50.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "ss-31",
+  "name": "SS-31",
+  "purity": ">99% Purity",
+  "description": "Mitochondria-targeted tetrapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/b22c425b-155e-497b-9559-60f3dfb11553/orp-ss-31.webp",
+  "variants": [
+   {
+    "id": "50mg",
+    "price": 108.0,
+    "label": "50mg"
+   }
+  ]
+ },
+ {
+  "slug": "pt-141",
+  "name": "PT-141",
+  "purity": ">99% Purity",
+  "description": "Melanocortin receptor ligand reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/8a399b9e-acdb-4ad8-9b43-624226172be2/orp-pt-141.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 27.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "semax",
+  "name": "Semax",
+  "purity": ">99% Purity",
+  "description": "Synthetic ACTH(4-10) analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/8a2f4aac-6c60-4f08-9150-4db1510d2b97/orp-semax.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 27.0,
+    "label": "10mg"
+   },
+   {
+    "id": "30mg",
+    "price": 41.0,
+    "label": "30mg"
+   }
+  ]
+ },
+ {
+  "slug": "bpc-157",
+  "name": "BPC-157",
+  "purity": ">99% Purity",
+  "description": "Synthetic pentadecapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
+  "img": "/__l5e/assets-v1/02670f1c-06df-4272-8895-96fd81b5f93d/orp-bpc-157.webp",
+  "variants": [
+   {
+    "id": "5mg",
+    "price": 11.0,
+    "label": "5mg"
+   },
+   {
+    "id": "10mg",
+    "price": 18.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "eloralintide",
+  "name": "Eloralintide",
+  "purity": ">99% Purity",
+  "description": "Eloralintide is an amylin receptor agonist peptide studied in metabolic and appetite-signalling research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/9704c007-50f3-44c7-8a11-648cb0f3a6c9/orp-eloralintide.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 65.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "melanotan-2",
+  "name": "Melanotan 2",
+  "purity": ">99% Purity",
+  "description": "Melanotan 2 is a synthetic analogue of alpha-melanocyte stimulating hormone studied in melanocortin receptor research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/1f98e288-a1e4-4c44-9e59-74bde41dcc70/orp-melanotan-2.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 24.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "melanotan-1",
+  "name": "Melanotan 1",
+  "purity": ">99% Purity",
+  "description": "Melanotan 1 (afamelanotide) is a linear alpha-MSH analogue studied in melanogenesis and melanocortin research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/35a68be2-c219-401e-afe4-2da1c0e969dd/orp-melanotan-1.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 27.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "cjc-1295-ipamorelin",
+  "name": "CJC-1295 / Ipamorelin",
+  "purity": ">99% Purity",
+  "description": "CJC-1295 / Ipamorelin is a combined GHRH analogue and ghrelin receptor agonist blend studied in growth hormone secretion research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/6e0a7e36-3ee4-423b-a7aa-dd447b1c38b6/orp-cjc-1295-ipamorelin.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 66.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "kpv",
+  "name": "KPV",
+  "purity": ">99% Purity",
+  "description": "KPV is a tripeptide fragment of alpha-MSH studied in inflammation and immune signalling research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/60fe4b68-4418-4ef6-82e4-448a97a4d45c/orp-kpv.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 42.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "snap-8",
+  "name": "SNAP-8",
+  "purity": ">99% Purity",
+  "description": "SNAP-8 is an octapeptide studied in neuromuscular signalling and SNARE complex research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/873a0e57-4117-4791-99bf-f3f30015a7b6/orp-snap-8.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 25.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "aod-9604",
+  "name": "AOD-9604",
+  "purity": ">99% Purity",
+  "description": "AOD-9604 is a modified fragment of human growth hormone (176-191) studied in lipid metabolism research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/4456c529-36c2-4c52-9550-cb668a2d2c78/orp-aod-9604.webp",
+  "variants": [
+   {
+    "id": "5mg",
+    "price": 43.0,
+    "label": "5mg"
+   }
+  ]
+ },
+ {
+  "slug": "dsip",
+  "name": "DSIP",
+  "purity": ">99% Purity",
+  "description": "DSIP (delta sleep-inducing peptide) is a neuropeptide studied in sleep regulation and neuroendocrine research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/66d07448-dd86-444f-a94a-a3b29593e568/orp-dsip.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 33.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "kisspeptin-10",
+  "name": "Kisspeptin-10",
+  "purity": ">99% Purity",
+  "description": "Kisspeptin-10 is a decapeptide studied in GPR54 receptor and reproductive hormone axis research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/fcc30b28-2d00-41ce-a460-3b3f6a24834c/orp-kisspeptin-10.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 50.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "oxytocin-acetate",
+  "name": "Oxytocin Acetate",
+  "purity": ">99% Purity",
+  "description": "Oxytocin Acetate is a nonapeptide studied in neuroendocrine and social behaviour signalling research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/ca4035c8-8454-4012-b3eb-522ee25e5860/orp-oxytocin-acetate.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 43.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "sermorelin-acetate",
+  "name": "Sermorelin Acetate",
+  "purity": ">99% Purity",
+  "description": "Sermorelin Acetate is a GHRH (1-29) analogue studied in growth hormone releasing hormone research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/636d5afd-fc0e-490e-b541-b34f32acab64/orp-sermorelin-acetate.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 55.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "pinealon",
+  "name": "Pinealon",
+  "purity": ">99% Purity",
+  "description": "Pinealon is a short tripeptide bioregulator studied in neurological and cellular ageing research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/84e9e84b-6b46-4c65-9337-c257c34d0622/orp-pinealon.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 45.0,
+    "label": "10mg"
+   },
+   {
+    "id": "20mg",
+    "price": 65.0,
+    "label": "20mg"
+   }
+  ]
+ },
+ {
+  "slug": "tesamorelin-ipamorelin",
+  "name": "Tesamorelin / Ipamorelin",
+  "purity": ">99% Purity",
+  "description": "Tesamorelin / Ipamorelin is a combined GHRH analogue and ghrelin receptor agonist blend studied in growth hormone axis research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/1e54a799-d473-42bf-8839-f803cf489f61/orp-tesamorelin-ipamorelin.webp",
+  "variants": [
+   {
+    "id": "17mg",
+    "price": 99.0,
+    "label": "17mg"
+   }
+  ]
+ },
+ {
+  "slug": "cjc-1295-no-dac",
+  "name": "CJC-1295 No DAC",
+  "purity": ">99% Purity",
+  "description": "CJC-1295 No DAC (modified GRF 1-29) is a GHRH analogue studied in pulsatile growth hormone release research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/b8c7399a-80b3-4e3f-82e5-a8bf36a7956f/orp-cjc-1295-no-dac.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 83.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "5-amino-1mq",
+  "name": "5-Amino-1MQ",
+  "purity": ">99% Purity",
+  "description": "5-Amino-1MQ is a small molecule NNMT inhibitor studied in cellular metabolism and NAD+ pathway research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/959930f0-5077-4543-a19f-56cbcba0a9fe/orp-5-amino-1mq.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 26.0,
+    "label": "10mg"
+   },
+   {
+    "id": "50mg",
+    "price": 95.0,
+    "label": "50mg"
+   }
+  ]
+ },
+ {
+  "slug": "acetic-acid-water",
+  "name": "Acetic Acid Water",
+  "purity": "Sterile Diluent",
+  "description": "Acetic Acid Water (0.6%) is a sterile diluent used for reconstitution in laboratory research. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/fb97c862-898c-4cd7-8294-829145062b34/orp-acetic-acid-water.webp",
+  "variants": [
+   {
+    "id": "10mL",
+    "price": 6.0,
+    "label": "10mL"
+   }
+  ]
+ },
+ {
+  "slug": "ace-031",
+  "name": "ACE-031",
+  "purity": ">99% Purity",
+  "description": "ACE-031 is a soluble activin receptor type IIB fusion protein studied in myostatin pathway research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/04540138-02d6-4a81-bfb9-04a72d8e8c3b/orp-ace-031.webp",
+  "variants": [
+   {
+    "id": "1mg",
+    "price": 45.0,
+    "label": "1mg"
+   }
+  ]
+ },
+ {
+  "slug": "ahk-cu",
+  "name": "AHK-Cu",
+  "purity": ">99% Purity",
+  "description": "AHK-Cu is a copper-binding tripeptide studied in hair follicle and dermal research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/5954ad9c-50ea-4707-938f-0c33aac6d5d5/orp-ahk-cu.webp",
+  "variants": [
+   {
+    "id": "100mg",
+    "price": 45.0,
+    "label": "100mg"
+   }
+  ]
+ },
+ {
+  "slug": "ara-290",
+  "name": "ARA-290",
+  "purity": ">99% Purity",
+  "description": "ARA-290 (cibinetide) is an erythropoietin-derived peptide studied in innate repair receptor research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/427bca35-9261-48af-ac9d-96704e84698e/orp-ara-290.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 49.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "cartalax",
+  "name": "Cartalax",
+  "purity": ">99% Purity",
+  "description": "Cartalax is a short peptide bioregulator studied in cartilage and connective tissue research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/af91c42f-6566-423f-8b0d-69bf4968b1ed/orp-cartalax.webp",
+  "variants": [
+   {
+    "id": "20mg",
+    "price": 50.0,
+    "label": "20mg"
+   }
+  ]
+ },
+ {
+  "slug": "glutathione",
+  "name": "Glutathione",
+  "purity": ">99% Purity",
+  "description": "Glutathione is a tripeptide antioxidant studied in oxidative stress and cellular redox research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/592bd7ca-913d-4f81-bfad-f00821bd4426/orp-glutathione.webp",
+  "variants": [
+   {
+    "id": "1500mg",
+    "price": 75.0,
+    "label": "1500mg"
+   }
+  ]
+ },
+ {
+  "slug": "gonadorelin",
+  "name": "Gonadorelin",
+  "purity": ">99% Purity",
+  "description": "Gonadorelin is a synthetic GnRH decapeptide studied in hypothalamic-pituitary-gonadal axis research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/776f321e-58c6-48b9-9cd8-ce73ec531b71/orp-gonadorelin.webp",
+  "variants": [
+   {
+    "id": "2mg",
+    "price": 18.0,
+    "label": "2mg"
+   }
+  ]
+ },
+ {
+  "slug": "ll-37",
+  "name": "LL-37",
+  "purity": ">99% Purity",
+  "description": "LL-37 is a human cathelicidin antimicrobial peptide studied in innate immunity research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/a68541e0-63fb-4357-8443-9f2aa2a07a28/orp-ll-37.webp",
+  "variants": [
+   {
+    "id": "5mg",
+    "price": 72.0,
+    "label": "5mg"
+   }
+  ]
+ },
+ {
+  "slug": "ovagen",
+  "name": "Ovagen",
+  "purity": ">99% Purity",
+  "description": "Ovagen is a short peptide bioregulator studied in hepatic and gastrointestinal tissue research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/6d418d7c-3eba-43ad-85a3-af4ace97caff/orp-ovagen.webp",
+  "variants": [
+   {
+    "id": "20mg",
+    "price": 55.0,
+    "label": "20mg"
+   }
+  ]
+ },
+ {
+  "slug": "thymosin-alpha-1",
+  "name": "Thymosin Alpha-1",
+  "purity": ">99% Purity",
+  "description": "Thymosin Alpha-1 is a 28-amino-acid thymic peptide studied in immune modulation research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/e9760d34-d891-4218-b3de-a00c2fbdff8e/orp-thymosin-alpha-1.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 43.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "testagen",
+  "name": "Testagen",
+  "purity": ">99% Purity",
+  "description": "Testagen is a short peptide bioregulator studied in endocrine and testicular tissue research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/5735500b-eff1-46d9-bbcb-19b56661cc27/orp-testagen.webp",
+  "variants": [
+   {
+    "id": "20mg",
+    "price": 53.0,
+    "label": "20mg"
+   }
+  ]
+ },
+ {
+  "slug": "vip",
+  "name": "VIP",
+  "purity": ">99% Purity",
+  "description": "VIP (vasoactive intestinal peptide) is a 28-amino-acid neuropeptide studied in vascular and immune signalling research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/0a86030f-bf13-43f4-8517-dd8bcc05afce/orp-vip.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 65.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "ghrp-2",
+  "name": "GHRP-2",
+  "purity": ">99% Purity",
+  "description": "GHRP-2 is a synthetic hexapeptide ghrelin receptor agonist studied in growth hormone secretion research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/b97b1b3f-f926-462e-861e-7a013e7cfe1a/orp-ghrp-2.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 28.0,
+    "label": "10mg"
+   }
+  ]
+ },
+ {
+  "slug": "ghrp-6",
+  "name": "GHRP-6",
+  "purity": ">99% Purity",
+  "description": "GHRP-6 is a synthetic hexapeptide ghrelin receptor agonist studied in growth hormone and appetite signalling research. Purity \u226599% (HPLC Verified), Lyophilized Powder, Storage -20\u00b0C or lower. For in vitro research use only.",
+  "img": "/__l5e/assets-v1/e519d7bf-a8bb-4b59-83a0-56b094ad64fe/orp-ghrp-6.webp",
+  "variants": [
+   {
+    "id": "10mg",
+    "price": 28.0,
+    "label": "10mg"
+   }
+  ]
+ }
+]
