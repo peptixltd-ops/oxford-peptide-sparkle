@@ -90,7 +90,8 @@ export default async function importShopifyOrp({ container }: any) {
 
   // ---------- customers ----------
   const existing = await customerSvc.listCustomers({}, { take: 100000, relations: ["addresses"] })
-  const byShopifyId = new Map(existing.filter((c: any) => c.metadata?.shopify_id).map((c: any) => [c.metadata.shopify_id, c]))
+  const byShopifyId = new Map<string, any>()
+  for (const c of existing as any[]) for (const sid of [c.metadata?.shopify_id, ...(c.metadata?.shopify_ids || [])].filter(Boolean)) byShopifyId.set(sid, c)
   const byEmail = new Map(existing.map((c: any) => [String(c.email).toLowerCase(), c]))
   const customerMap = new Map<string, string>()
   const orderEmail = new Map<string, string>(groups.orp.filter((o) => o.customer && o.email).map((o) => [o.customer.id, o.email]))
@@ -110,11 +111,16 @@ export default async function importShopifyOrp({ container }: any) {
     const found: any = byShopifyId.get(c.id) || (email ? byEmail.get(email) : undefined)
     let id: string
     if (found) {
-      await customerSvc.updateCustomers(found.id, { ...base, metadata: { ...(found.metadata || {}), ...metadata } })
+      const ids = [...new Set([...(found.metadata?.shopify_ids || [found.metadata?.shopify_id]), c.id].filter(Boolean))]
+      // Two Shopify customers sharing an email merge into one Medusa customer; keep the first as shopify_id, all in shopify_ids.
+      const merged = { ...(found.metadata || {}), ...metadata, shopify_id: found.metadata?.shopify_id || c.id, shopify_ids: ids }
+      await customerSvc.updateCustomers(found.id, { ...base, metadata: merged })
+      found.metadata = merged; byShopifyId.set(c.id, found)
       id = found.id; cUpdated++
     } else {
-      const [made] = await customerSvc.createCustomers([{ ...base, has_account: false, metadata }])
+      const [made] = await customerSvc.createCustomers([{ ...base, has_account: false, metadata: { ...metadata, shopify_ids: [c.id] } }])
       id = made.id; cCreated++
+      byShopifyId.set(c.id, made); if (email) byEmail.set(email, made)
     }
     customerMap.set(c.id, id)
     // addresses: replace imported ones (keyed by shopify address id) for idempotency
@@ -136,9 +142,54 @@ export default async function importShopifyOrp({ container }: any) {
   logger.info(`[orp-import] customers created=${cCreated} updated=${cUpdated} skipped=${cSkipped}`)
 
   // ---------- orders ----------
-  const { data: existingOrders } = await query.graph({ entity: "order", fields: ["id", "metadata"] })
+  const paymentSvc = container.resolve(Modules.PAYMENT)
+  const fulfilSvc = container.resolve(Modules.FULFILLMENT)
+  const link = container.resolve(ContainerRegistrationKeys.LINK)
+  const { data: locs } = await query.graph({ entity: "stock_location", fields: ["id"] })
+  const { data: existingOrders } = await query.graph({ entity: "order", fields: ["id", "metadata", "payment_collections.id", "fulfillments.id"] })
+  const extras = new Map(existingOrders.map((o: any) => [o.id, o]))
   const orderByShopify = new Map(existingOrders.filter((o: any) => o.metadata?.shopify_id).map((o: any) => [o.metadata.shopify_id, o.id]))
   let oCreated = 0, oReplaced = 0
+  const stats = { captured: 0, refunded: 0, zeroTotal: 0, fulfilments: 0, labels: 0 }
+  /**
+   * Mirror Shopify payment/refund/fulfilment state with module services only
+   * (system payment provider, manual fulfilment provider): no provider charge,
+   * no workflow events, no inventory movement, no notifications.
+   */
+  async function syncPaymentsAndFulfilments(o: any, orderId: string) {
+    const total = money(o.totalPriceSet), refunded = money(o.totalRefundedSet)
+    if (total > 0) {
+      const [pc] = await paymentSvc.createPaymentCollections([{ currency_code: "gbp", amount: total, metadata: { shopify_id: o.id, imported_from: "shopify" } }])
+      await link.create({ [Modules.ORDER]: { order_id: orderId }, [Modules.PAYMENT]: { payment_collection_id: pc.id } })
+      const session = await paymentSvc.createPaymentSession(pc.id, { provider_id: "pp_system_default", amount: total, currency_code: "gbp", data: {} })
+      const payment = await paymentSvc.authorizePaymentSession(session.id, {})
+      await paymentSvc.capturePayment({ payment_id: payment.id, amount: total, captured_by: "shopify-import" } as any)
+      await orderSvc.addOrderTransactions([{ order_id: orderId, amount: total, currency_code: "gbp", reference: "capture", reference_id: payment.id } as any])
+      stats.captured++
+      if (refunded > 0) {
+        await paymentSvc.refundPayment({ payment_id: payment.id, amount: refunded, created_by: "shopify-import", note: "Shopify refund" } as any)
+        await orderSvc.addOrderTransactions([{ order_id: orderId, amount: -refunded, currency_code: "gbp", reference: "refund", reference_id: payment.id } as any])
+        stats.refunded++
+      }
+    } else stats.zeroTotal++
+    const ok = o.fulfillments.filter((f: any) => f.status === "SUCCESS")
+    if (!ok.length || o.cancelledAt) return
+    const { data: [ord] } = await query.graph({ entity: "order", fields: ["id", "items.id", "items.title", "items.variant_sku", "items.quantity", "shipping_address.*"], filters: { id: orderId } })
+    for (const [i, f] of ok.entries()) {
+      // Shopify fulfilment line split isn't exported; the whole order goes on the first fulfilment, extras carry tracking only.
+      const items = i === 0 ? ord.items.map((it: any) => ({ title: it.title, sku: it.variant_sku || "", quantity: it.quantity, barcode: "", line_item_id: it.id })) : []
+      const a = ord.shipping_address || {}
+      const ful = await fulfilSvc.createFulfillment({
+        location_id: locs[0].id, provider_id: "manual_manual", shipped_at: f.createdAt, created_at: f.createdAt,
+        delivery_address: { first_name: a.first_name, last_name: a.last_name, address_1: a.address_1, address_2: a.address_2, city: a.city, postal_code: a.postal_code, country_code: a.country_code, province: a.province, phone: a.phone, company: a.company },
+        items, labels: f.trackingInfo.map((t: any) => ({ tracking_number: t.number, tracking_url: t.url || "", label_url: "" })),
+        metadata: { shopify_order: o.name, carriers: f.trackingInfo.map((t: any) => t.company), imported_from: "shopify" },
+      } as any)
+      await link.create({ [Modules.ORDER]: { order_id: orderId }, [Modules.FULFILLMENT]: { fulfillment_id: ful.id } })
+      stats.fulfilments++; stats.labels += f.trackingInfo.length
+    }
+    await pg.raw(`update order_item set fulfilled_quantity = quantity, shipped_quantity = quantity, raw_fulfilled_quantity = raw_quantity, raw_shipped_quantity = raw_quantity where order_id = ?`, [orderId])
+  }
   const unmapped = new Map<string, number>()
   for (const o of groups.orp) {
     const lines = o.lineItems.nodes
@@ -178,7 +229,16 @@ export default async function importShopifyOrp({ container }: any) {
       note: o.note || null, imported_from: "shopify", notifications_disabled: true,
     }
     const prev = orderByShopify.get(o.id)
-    if (prev) { await orderSvc.deleteOrders([prev]); oReplaced++ }
+    if (prev) {
+      const e: any = extras.get(prev)
+      const pcs = (e?.payment_collections || []).filter(Boolean).map((x: any) => x.id)
+      const fls = (e?.fulfillments || []).filter(Boolean).map((x: any) => x.id)
+      for (const id of pcs) await link.dismiss({ [Modules.ORDER]: { order_id: prev }, [Modules.PAYMENT]: { payment_collection_id: id } })
+      for (const id of fls) await link.dismiss({ [Modules.ORDER]: { order_id: prev }, [Modules.FULFILLMENT]: { fulfillment_id: id } })
+      if (pcs.length) await paymentSvc.deletePaymentCollections(pcs)
+      if (fls.length) await pg.raw(`update fulfillment set deleted_at = now() where id = any(?)`, [fls])
+      await orderSvc.deleteOrders([prev]); oReplaced++
+    }
     const [made] = await orderSvc.createOrders([{
       region_id: region?.id, sales_channel_id: channel?.id, currency_code: "gbp",
       email: o.email || null, customer_id: o.customer ? customerMap.get(o.customer.id) : undefined,
@@ -188,8 +248,9 @@ export default async function importShopifyOrp({ container }: any) {
     } as any])
     await pg.raw(`update "order" set created_at = ?, canceled_at = ? where id = ?`, [o.processedAt || o.createdAt, o.cancelledAt, made.id])
     if (!prev) oCreated++
+    await syncPaymentsAndFulfilments(o, made.id)
   }
-  logger.info(`[orp-import] orders created=${oCreated} replaced=${oReplaced}`)
+  logger.info(`[orp-import] orders created=${oCreated} replaced=${oReplaced} payments=${JSON.stringify(stats)}`)
   for (const [k, n] of unmapped) logger.warn(`[orp-import] line not mapped to a Medusa variant (kept as custom line): ${k} x${n}`)
 
   // ---------- promotions (ORP codes only) ----------
