@@ -54,18 +54,19 @@ class NiftiPayProviderService extends AbstractPaymentProvider<Options> {
     const data = (input.data || {}) as Record<string, any>
     const res = await fetch(`${o.baseUrl}/api/fiat/orders`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": o.apiKey!, "Idempotency-Key": reference },
+      headers: { "Content-Type": "application/json", Accept: "application/json", "x-api-key": o.apiKey!, "Idempotency-Key": reference },
       body: JSON.stringify({
-        integrationId: o.integrationId, amount: Number(input.amount), currency: String(input.currency_code || "gbp").toUpperCase(),
+        integrationId: o.integrationId, amount: Math.round(Number(input.amount) * 100) / 100, currency: String(input.currency_code || "gbp").toUpperCase(),
         reference, email: data.email, name: data.name, description: String(data.description || "Oxford Research Peptides staging order").slice(0, 500),
-        serviceFeePayer: "merchant", returnUrl: data.return_url,
+        serviceFeePayer: "merchant", returnUrl: data.return_url, failureUrl: data.cancel_url || data.return_url,
       }),
     })
     const text = await res.text()
     if (!res.ok) throw new Error(`NiftiPay ${res.status}: ${text.slice(0, 300)}`)
     const np = JSON.parse(text)
-    const payUrl = np.payUrl ?? np.pay_url ?? np.url ?? np.checkoutUrl ?? np.order?.payUrl ?? np.data?.payUrl
-    const orderKey = np.id ?? np.orderKey ?? np.key ?? np.order?.id ?? np.data?.id
+    // Docs: response is { order: { id, payUrl, status }, reference, qrUrl, display, pricing, expiresAt }
+    const payUrl = np.order?.payUrl ?? np.payUrl ?? np.pay_url ?? np.url ?? np.checkoutUrl ?? np.order?.payUrl ?? np.data?.payUrl
+    const orderKey = np.order?.id ?? np.id ?? np.orderKey ?? np.key ?? np.data?.id
     if (!payUrl) throw new Error("NiftiPay response missing payUrl")
     return { id: String(orderKey ?? reference), status: PaymentSessionStatus.REQUIRES_MORE, data: { reference, order_key: orderKey ? String(orderKey) : null, redirect_url: payUrl, session_id: sessionId, mode: o.mode } }
   }
@@ -99,6 +100,7 @@ class NiftiPayProviderService extends AbstractPaymentProvider<Options> {
   async getWebhookActionAndData(payload: ProviderWebhookPayload["payload"]): Promise<WebhookActionResult> {
     const secret = this.options_.webhookSecret
     if (!secret) return { action: PaymentActions.NOT_SUPPORTED }
+    // Docs: x-timestamp (unix seconds) + x-signature "v1=<hex HMAC_SHA256(secret, `${ts}.${rawBody}`)>", reject > 5 min old.
     const raw = rawBody(payload as any)
     const ts = header(payload.headers as any, "x-timestamp")
     const sig = header(payload.headers as any, "x-signature")

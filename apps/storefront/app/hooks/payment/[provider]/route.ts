@@ -9,7 +9,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!ALLOWED.has(provider)) return NextResponse.json({ error: "unknown provider" }, { status: 404 });
   const body = await request.text();
   const headers: Record<string, string> = { "content-type": request.headers.get("content-type") || "application/json" };
-  for (const h of ["x-timestamp", "x-signature", "x-wallid-signature", "x-webhook-signature"]) { const v = request.headers.get(h); if (v) headers[h] = v; }
+  for (const h of ["x-timestamp", "x-signature", "x-webhook-id", "x-wallid-signature", "x-webhook-signature"]) { const v = request.headers.get(h); if (v) headers[h] = v; }
   const r = await fetch(`${BACKEND}/hooks/payment/${provider}`, { method: "POST", headers, body });
   return new NextResponse(await r.text(), { status: r.status });
 }
