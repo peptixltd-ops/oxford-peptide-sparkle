@@ -46,7 +46,9 @@ export async function prepareCart(input: { lines: CheckoutLineIn[]; customer: Cu
     country_code: country.toLowerCase(), phone: input.customer.phone || undefined,
   };
   await medusa(`/store/carts/${cartId}`, { method: "POST", body: { email: input.customer.email, shipping_address: address, billing_address: address } });
-  const codes = [...new Set((input.codes || []).filter(Boolean).map((c) => String(c).toUpperCase()))];
+  // Codes don't combine (same as live): only one is applied, the most recently entered (typed beats saved).
+  const all = (input.codes || []).filter(Boolean).map((c) => String(c).trim().toUpperCase());
+  const codes = all.length ? [all[all.length - 1]] : [];
   if (codes.length) await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: codes } }).catch(() => undefined);
   const current = await medusa<{ cart: Cart }>(`/store/carts/${cartId}?fields=${CART_FIELDS}`);
   const subtotal = Number(current.cart.item_subtotal ?? current.cart.subtotal ?? 0);
@@ -95,12 +97,13 @@ export async function startPayment(cartId: string, choice: PaymentChoice, card: 
   if (choice === "sandbox" || !PROVIDERS[choice]) return { order: await completeCart(cartId, card) };
   const opts = await paymentOptions();
   if (!opts[choice]?.enabled) throw Object.assign(new Error("This payment method is not available on staging yet. Please use the test card."), { status: 409 });
-  const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string } };
+  const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string; phone?: string; country_code?: string } };
+  const a = cart.shipping_address || {};
   const collection = await medusa<{ payment_collection: { id: string } }>("/store/payment-collections", { method: "POST", body: { cart_id: cartId } });
   const returnUrl = `${origin}/checkout/return?cart=${encodeURIComponent(cartId)}`;
   const res = await medusa<{ payment_collection: { payment_sessions?: { provider_id: string; data?: { redirect_url?: string } }[] } }>(
     `/store/payment-collections/${collection.payment_collection.id}/payment-sessions`,
-    { method: "POST", body: { provider_id: PROVIDERS[choice], data: { return_url: returnUrl, cancel_url: `${origin}/checkout`, email: cart.email, name: [cart.shipping_address?.first_name, cart.shipping_address?.last_name].filter(Boolean).join(" ") } } },
+    { method: "POST", body: { provider_id: PROVIDERS[choice], data: { return_url: returnUrl, cancel_url: `${origin}/checkout`, email: cart.email, first_name: a.first_name, last_name: a.last_name, phone: a.phone, country: a.country_code } } },
   );
   const session = res.payment_collection.payment_sessions?.find((x) => x.provider_id === PROVIDERS[choice]);
   if (!session?.data?.redirect_url) throw new Error("Payment provider did not return a payment page.");

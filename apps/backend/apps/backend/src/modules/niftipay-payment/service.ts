@@ -57,7 +57,10 @@ class NiftiPayProviderService extends AbstractPaymentProvider<Options> {
       headers: { "Content-Type": "application/json", Accept: "application/json", "x-api-key": o.apiKey!, "Idempotency-Key": reference },
       body: JSON.stringify({
         integrationId: o.integrationId, amount: Math.round(Number(input.amount) * 100) / 100, currency: String(input.currency_code || "gbp").toUpperCase(),
-        reference, email: data.email, name: data.name, description: String(data.description || "Oxford Research Peptides staging order").slice(0, 500),
+        reference, email: data.email || undefined,
+        // Docs "Buyer details": pass-through to the card processor (placeholders are generated when missing).
+        firstName: data.first_name || undefined, lastName: data.last_name || undefined,
+        phone: data.phone || undefined, country: data.country ? String(data.country).toUpperCase() : undefined, description: String(data.description || "Oxford Research Peptides staging order").slice(0, 500),
         serviceFeePayer: "merchant", returnUrl: data.return_url, failureUrl: data.cancel_url || data.return_url,
       }),
     })
