@@ -1,0 +1,63 @@
+/* Shopify-checkout look for the staging Medusa checkout. */
+.sc-root{min-height:100vh;background:#fff;color:#000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px}
+.sc-header{display:flex;justify-content:center;align-items:center;padding:20px 16px;border-bottom:1px solid #dedede;background:#fff}
+.sc-logo{height:56px;width:auto}
+.sc-grid{display:grid;grid-template-columns:1fr;min-height:calc(100vh - 97px)}
+@media(min-width:1000px){.sc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sc-main{justify-self:end;width:100%;max-width:440px;padding:38px 38px 24px 0}.sc-aside{display:block!important;background:#131b3d;color:#fff;padding:38px 0 38px 38px;border-left:1px solid #dedede}.sc-summary{max-width:300px;position:sticky;top:38px}.sc-mobile-toggle{display:none}}
+@media(max-width:999px){.sc-main{padding:20px 16px}.sc-aside{display:none;background:#131b3d;color:#fff;padding:20px 16px}.sc-aside-open{display:block}}
+.sc-mobile-toggle{width:100%;padding:16px;background:#131b3d;color:#fff;border:0;text-align:left;font-size:14px}
+.sc-section{margin-bottom:28px}
+.sc-section h2{font-size:21px;font-weight:600;margin:0 0 14px;letter-spacing:.01em}
+.sc-section h3{font-size:16px;font-weight:600;margin:0 0 12px}
+.sc-head-row{display:flex;justify-content:space-between;align-items:baseline}
+.sc-link{color:#131b3d;text-decoration:underline}.sc-small{font-size:13px;color:#707070}
+.sc-muted{color:#707070;font-size:13px;margin:-8px 0 12px}
+.sc-field{display:block;position:relative;margin-bottom:12px;flex:1}
+.sc-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sc-field input,.sc-field select{width:100%;height:48px;border:1px solid #dedede;border-radius:5px;padding:0 12px;font-size:14px;background:#fff;color:#000;outline:none}
+.sc-field input:focus,.sc-field select:focus{border-color:#131b3d;box-shadow:0 0 0 1px #131b3d}
+.sc-select .sc-label{position:absolute;width:auto;height:auto;clip:auto;top:6px;left:13px;font-size:11px;color:#707070;z-index:1}
+.sc-select select{padding-top:16px;appearance:auto}
+.sc-row{display:flex;gap:12px}
+.sc-check{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.sc-check input{width:16px;height:16px;accent-color:#131b3d}
+.sc-placeholder{background:#f5f5f5;border-radius:5px;padding:16px;text-align:center;color:#707070;font-size:13px}
+.sc-options{border:1px solid #dedede;border-radius:5px;overflow:hidden}
+.sc-option{display:flex;align-items:center;gap:12px;padding:15px 14px;border-bottom:1px solid #dedede;cursor:pointer;font-size:14px}
+.sc-option:last-child{border-bottom:0}
+.sc-option span{flex:1;display:flex;flex-direction:column}.sc-option small{color:#707070;font-size:12px}
+.sc-option-on{background:#f4f5fa;box-shadow:inset 0 0 0 1px #131b3d}
+.sc-option input{accent-color:#131b3d;width:18px;height:18px}
+.sc-pay{border:1px solid #dedede;border-radius:5px;overflow:hidden}
+.sc-pay-head{display:flex;justify-content:space-between;align-items:center;padding:15px 14px;background:#f4f5fa;border-bottom:1px solid #dedede;box-shadow:inset 0 0 0 1px #131b3d}
+.sc-cards{font-size:11px;color:#707070;letter-spacing:.05em}
+.sc-pay-body{padding:14px;background:#f5f5f5}
+.sc-pay-now{display:block;width:100%;height:56px;border:0;border-radius:5px;background:#131b3d;color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin:8px 0 24px}
+.sc-pay-now:disabled{background:#6e7191;cursor:default}
+.sc-inline{display:inline-flex;align-items:center;justify-content:center;max-width:260px;text-decoration:none}
+.sc-error{color:#dd1d1d;font-size:13px;margin:0 0 8px}
+.sc-footer{border-top:1px solid #dedede;padding-top:16px;margin-top:24px;display:flex;gap:16px;flex-wrap:wrap;font-size:12px}.sc-footer a{color:#131b3d;text-decoration:underline}
+.sc-items{list-style:none;padding:0;margin:0 0 18px}
+.sc-item{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.sc-thumb{position:relative;width:64px;height:64px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:#fff;flex:none}
+.sc-thumb img{width:100%;height:100%;object-fit:contain;border-radius:8px}
+.sc-badge{position:absolute;top:-8px;right:-8px;background:#666;color:#fff;border-radius:999px;min-width:21px;height:21px;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.sc-item-name{flex:1;display:flex;flex-direction:column;font-size:14px}.sc-item-name small{opacity:.75;font-size:12px}
+.sc-item-price{font-size:14px}
+.sc-discount{display:flex;gap:8px;margin-bottom:22px}
+.sc-discount input{flex:1;height:44px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:0 12px}
+.sc-discount input::placeholder{color:rgba(255,255,255,.7)}
+.sc-discount button{height:44px;padding:0 14px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-weight:600}
+.sc-totals{margin:0}.sc-totals div{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}.sc-totals dd{margin:0}
+.sc-total{font-size:19px!important;font-weight:700;margin-top:14px}.sc-total small{font-size:12px;font-weight:400;opacity:.75;margin-right:4px}
+.sc-review{border:1px solid #dedede;border-radius:5px;padding:0 14px}
+.sc-review div{display:flex;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid #dedede}.sc-review div:last-child{border:0}
+.sc-review span{width:80px;color:#707070;font-size:13px}.sc-review p{flex:1;margin:0}
+.sc-thanks{max-width:560px;margin:0 auto;padding:40px 16px}.sc-thanks h1{font-size:28px;margin:0 0 20px}
+.sc-box{border:1px solid #dedede;border-radius:5px;padding:16px}
+.sc-root h1,.sc-root h2,.sc-root h3{font-family:inherit;color:#000}
+.sc-logo{height:64px}
+.sc-mobile-toggle{display:flex;justify-content:space-between;align-items:center;background:#f5f5f5;color:#707070;border-bottom:1px solid #dedede}
+.sc-mobile-toggle b{color:#000;font-size:17px}
+@media(min-width:1000px){.sc-mobile-toggle{display:none}}
+@media(max-width:749px){.sc-row{flex-direction:column;gap:0}.sc-logo{height:72px}.sc-header{border-bottom:0}}

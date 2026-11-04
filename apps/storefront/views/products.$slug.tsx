@@ -260,7 +260,7 @@ function ProductPage() {
                   <span className="col-span-2 text-sm text-muted-foreground sm:col-span-1">Total: <span className="font-semibold text-navy-deep">{fmt(variant.price * qty)}</span></span>
                 </div>
 
-                <div ref={setMainActionsEl} className="grid grid-cols-2 gap-3 mb-3">
+                <div ref={setMainActionsEl} className="grid grid-cols-2 gap-3 mb-8">
                   <button
                     type="button"
                     onClick={() => add(product.slug, variant.id, qty)}
@@ -277,14 +277,6 @@ function ProductPage() {
                     {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : "BUY NOW"}
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={payByCard}
-                  disabled={cardLoading}
-                  className="w-full py-4 mb-8 border border-navy-deep text-navy-deep text-xs font-bold tracking-widest hover:bg-navy-deep hover:text-bone transition-colors disabled:opacity-60 flex items-center justify-center"
-                >
-                  {cardLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : "Pay by card / Apple Pay / Google Pay"}
-                </button>
 
                 <div className="grid grid-cols-2 gap-3 pt-6 border-t border-border">
                   {[

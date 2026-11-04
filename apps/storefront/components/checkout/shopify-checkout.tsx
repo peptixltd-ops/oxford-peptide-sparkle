@@ -1,0 +1,278 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { COUNTRIES } from "@/lib/niftipay-customer";
+import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
+import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
+import { CHECKOUT_LINES_KEY, type CheckoutLine } from "@/lib/shopify";
+import { track } from "@/lib/analytics";
+
+/* Layout and copy follow the live Shopify checkout (checkout.oxfordresearchpeptides.com):
+   centred logo bar, white form column, navy order-summary column. Payment is the
+   Medusa sandbox provider only. */
+
+const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
+const CUSTOMER_KEY = "orp_niftipay_customer_v1";
+
+export function readCheckoutLines(): { lines: CheckoutLine[]; codes: string[] } {
+  try {
+    const handoff = JSON.parse(sessionStorage.getItem(CHECKOUT_LINES_KEY) || "null");
+    if (handoff?.lines?.length) return { lines: handoff.lines, codes: handoff.codes || [] };
+  } catch { /* ignore */ }
+  try {
+    const items = JSON.parse(localStorage.getItem("orp_cart_v2") || "[]") as Array<{ slug: string; variantId: string; qty: number }>;
+    const lines = items.map((i) => ({ merchandiseId: `${i.slug}::${i.variantId}`, quantity: i.qty }));
+    const codes = items.some((i) => i.slug === "bacteriostatic-water") ? ["BACWATER2OFF"] : [];
+    return { lines, codes };
+  } catch { return { lines: [], codes: [] }; }
+}
+
+function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={`sc-field ${className}`}>
+      <span className="sc-label">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function CheckoutShell({ children, summary, total }: { children: ReactNode; summary: ReactNode; total?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="sc-root">
+      <header className="sc-header">
+        <a href="/" aria-label="Oxford Research Peptides"><img src="/brand/oxford-logo.webp" alt="Oxford Research Peptides" className="sc-logo" /></a>
+      </header>
+      <button type="button" className="sc-mobile-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span>Order summary {open ? "⌃" : "⌄"}</span>{total !== undefined && <b>{fmt(total)}</b>}
+      </button>
+      <div className="sc-grid">
+        <main className="sc-main" id="main-content">{children}
+          <footer className="sc-footer"><a href="/refund-policy">Refund policy</a><a href="/shipping-policy">Shipping</a><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a></footer>
+        </main>
+        <aside className={`sc-aside ${open ? "sc-aside-open" : ""}`}>{summary}</aside>
+      </div>
+    </div>
+  );
+}
+
+export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply }: {
+  items: Array<{ name: string; variant: string; quantity: number; price: number; image: string }>;
+  subtotal: number; discounts: Array<{ label: string; amount: number }>; shippingLabel: string; shipping: number | null; total: number;
+  code?: string; setCode?: (v: string) => void; onApply?: () => void;
+}) {
+  return (
+    <div className="sc-summary">
+      <ul className="sc-items">
+        {items.map((it) => (
+          <li key={it.name + it.variant} className="sc-item">
+            <span className="sc-thumb"><img src={it.image} alt="" /><span className="sc-badge">{it.quantity}</span></span>
+            <span className="sc-item-name">{it.name}<small>{it.variant}</small></span>
+            <span className="sc-item-price">{fmt(it.price)}</span>
+          </li>
+        ))}
+      </ul>
+      {setCode && (
+        <div className="sc-discount">
+          <input placeholder="Discount code" value={code || ""} onChange={(e) => setCode(e.target.value)} aria-label="Discount code" />
+          <button type="button" onClick={onApply} disabled={!code}>Apply</button>
+        </div>
+      )}
+      <dl className="sc-totals">
+        <div><dt>Subtotal</dt><dd>{fmt(subtotal)}</dd></div>
+        {discounts.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>−{fmt(d.amount)}</dd></div>)}
+        <div><dt>{shippingLabel}</dt><dd>{shipping === null ? "Enter shipping address" : shipping === 0 ? "FREE" : fmt(shipping)}</dd></div>
+        <div className="sc-total"><dt>Total</dt><dd><small>GBP</small> {fmt(total)}</dd></div>
+      </dl>
+    </div>
+  );
+}
+
+export function TestPaymentBox({ card, setCard }: { card: string; setCard: (v: string) => void }) {
+  return (
+    <section className="sc-section">
+      <h2>Payment</h2>
+      <p className="sc-muted">All transactions are secure and encrypted.</p>
+      <div className="sc-pay">
+        <div className="sc-pay-head"><strong>Credit or debit card (test mode)</strong><span className="sc-cards">VISA · MC · AMEX</span></div>
+        <div className="sc-pay-body">
+          <Field label="Card number"><input inputMode="numeric" autoComplete="off" placeholder="Card number" value={card} onChange={(e) => setCard(e.target.value)} required name="card" /></Field>
+          <div className="sc-row">
+            <Field label="Expiration date (MM / YY)"><input placeholder="Expiration date (MM / YY)" name="exp" required defaultValue="12 / 30" /></Field>
+            <Field label="Security code"><input placeholder="Security code" name="cvc" required defaultValue="123" /></Field>
+          </div>
+          <p className="sc-muted">Staging test payments only. Use 4242 4242 4242 4242. Nothing is charged.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Full one-page checkout used by "Pay by bank", Buy Now and /checkout. */
+export function FullCheckout() {
+  const router = useRouter();
+  const [lines, setLines] = useState<CheckoutLine[]>([]);
+  const [codes, setCodes] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+  const [v, setV] = useState({ email: "", country: "GB", first: "", last: "", address1: "", address2: "", city: "", postcode: "", phone: "" });
+  const [method, setMethod] = useState<NiftiPayShippingMethod>("standard");
+  const [card, setCard] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const r = readCheckoutLines();
+    setLines(r.lines); setCodes(r.codes); setReady(true);
+    try {
+      const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "null");
+      if (saved) {
+        const parts = String(saved.name || "").split(" ");
+        setV((cur) => ({ ...cur, email: saved.email || "", country: saved.country || "GB", first: parts.slice(0, -1).join(" "), last: parts.slice(-1)[0] || "", address1: saved.address1 || "", address2: saved.address2 || "", city: saved.city || "", postcode: saved.postcode || "", phone: saved.phone || "" }));
+      }
+      const d = JSON.parse(localStorage.getItem("orp_discount") || "null"); if (d?.code) setCode(d.code);
+    } catch { /* ignore */ }
+  }, []);
+
+  const base = useMemo(() => buildNiftiPaySummary(lines, 0), [lines]);
+  const hasAddress = Boolean(v.address1 && v.city && v.postcode);
+  let shipping: number | null = null;
+  let shipErr = "";
+  try { shipping = niftiPayShipping(base.subtotal, v.country, method); } catch (e) { shipErr = e instanceof Error ? e.message : "Unavailable"; }
+  if (v.country === "NO") shipErr = "Shipping to Norway is not available.";
+  const summary = buildNiftiPaySummary(lines, hasAddress && shipping !== null ? shipping : 0);
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((cur) => ({ ...cur, [k]: e.target.value }));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(""); setPending(true);
+    track("begin_checkout", { currency: "GBP", value: summary.subtotal });
+    try {
+      const customer = { first_name: v.first, last_name: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, phone: v.phone, address1: v.address1, address2: v.address2, city: v.city, postcode: v.postcode, country: v.country };
+      const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(code ? [code] : [])] }) });
+      const p = await prep.json();
+      if (!prep.ok) throw new Error(p.error || "Could not prepare your order.");
+      const done = await fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: p.cart_id, card }) });
+      const d = await done.json();
+      if (!done.ok) throw new Error(d.error || "Payment failed.");
+      try { localStorage.removeItem("orp_cart_v2"); sessionStorage.removeItem(CHECKOUT_LINES_KEY); } catch { /* ignore */ }
+      track("purchase", { currency: "GBP", transaction_id: d.order_id, value: summary.total });
+      router.push(`/checkout/success?order=${d.display_id || d.order_id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Checkout failed"); setPending(false);
+    }
+  }
+
+  const summaryEl = <OrderSummary items={summary.items} subtotal={summary.subtotal} discounts={summary.discounts}
+    shippingLabel={v.country === "GB" ? "Shipping" : "Shipping"} shipping={hasAddress && shipping !== null ? shipping : null} total={summary.total} code={code} setCode={setCode}
+    onApply={() => { try { localStorage.setItem("orp_discount", JSON.stringify({ code: code.toUpperCase(), expires: Date.now() + 2592000000 })); } catch { /* ignore */ } }} />;
+
+  if (ready && !lines.length) {
+    return <CheckoutShell summary={summaryEl}><section className="sc-section"><h2>Your cart is empty</h2><p><a className="sc-link" href="/shop">Continue shopping</a></p></section></CheckoutShell>;
+  }
+
+  return (
+    <CheckoutShell summary={summaryEl} total={summary.total}>
+      <form onSubmit={submit} noValidate={false}>
+        <section className="sc-section">
+          <div className="sc-head-row"><h2>Contact</h2><a className="sc-link sc-small" href="/account">Sign in</a></div>
+          <Field label="Email"><input type="email" name="email" autoComplete="email" placeholder="Email" value={v.email} onChange={set("email")} required /></Field>
+          <label className="sc-check"><input type="checkbox" defaultChecked /> Get restock alerts and members-only offers.</label>
+        </section>
+        <section className="sc-section">
+          <h2>Delivery</h2>
+          <Field label="Country/Region" className="sc-select">
+            <select name="country" autoComplete="country" value={v.country} onChange={set("country")}>
+              {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+            </select>
+          </Field>
+          <div className="sc-row">
+            <Field label="First name (optional)"><input name="given-name" autoComplete="given-name" placeholder="First name (optional)" value={v.first} onChange={set("first")} /></Field>
+            <Field label="Last name"><input name="family-name" autoComplete="family-name" placeholder="Last name" value={v.last} onChange={set("last")} required /></Field>
+          </div>
+          <Field label="Address"><input name="address-line1" autoComplete="address-line1" placeholder="Address" value={v.address1} onChange={set("address1")} required /></Field>
+          <Field label="Apartment, suite, etc. (optional)"><input name="address-line2" autoComplete="address-line2" placeholder="Apartment, suite, etc. (optional)" value={v.address2} onChange={set("address2")} /></Field>
+          <div className="sc-row">
+            <Field label="City"><input name="address-level2" autoComplete="address-level2" placeholder="City" value={v.city} onChange={set("city")} required /></Field>
+            <Field label="Postcode"><input name="postal-code" autoComplete="postal-code" placeholder="Postcode" value={v.postcode} onChange={set("postcode")} required /></Field>
+          </div>
+          <label className="sc-check"><input type="checkbox" /> Save this information for next time</label>
+          <label className="sc-check"><input type="checkbox" /> Text me with news and offers</label>
+        </section>
+        <section className="sc-section">
+          <h3>Shipping method</h3>
+          {!hasAddress ? <div className="sc-placeholder">Enter your shipping address to view available shipping methods.</div>
+            : shipErr ? <div className="sc-placeholder">{shipErr}</div>
+            : v.country !== "GB" ? (
+              <div className="sc-options"><label className="sc-option sc-option-on"><input type="radio" checked readOnly /> <span>{niftiPayShippingTitle(v.country, method)}</span><b>{fmt(15)}</b></label></div>
+            ) : (
+              <div className="sc-options">
+                {(["standard", "express"] as const).map((m) => {
+                  const amt = niftiPayShipping(base.subtotal, "GB", m);
+                  return (
+                    <label key={m} className={`sc-option ${method === m ? "sc-option-on" : ""}`}>
+                      <input type="radio" name="shipping" checked={method === m} onChange={() => setMethod(m)} />
+                      <span>{m === "standard" ? "Standard" : "Express"}<small>{m === "standard" ? "Royal Mail Tracked 24 · next working day" : "Priority Royal Mail"}</small></span>
+                      <b>{amt === 0 ? "FREE" : fmt(amt)}</b>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+        </section>
+        <TestPaymentBox card={card} setCard={setCard} />
+        <section className="sc-section">
+          <h3>Billing address</h3>
+          <div className="sc-options">
+            <label className="sc-option sc-option-on"><input type="radio" name="billing" defaultChecked /> <span>Same as shipping address</span></label>
+            <label className="sc-option"><input type="radio" name="billing" disabled /> <span>Use a different billing address</span></label>
+          </div>
+        </section>
+        {error && <p role="alert" className="sc-error">{error}</p>}
+        <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr)}>{pending ? "Processing…" : "Pay now"}</button>
+      </form>
+    </CheckoutShell>
+  );
+}
+
+/** Card path after the delivery-details modal: review + test payment, like the live NiftiPay pay screen. */
+export function PayStep({ cartId }: { cartId: string }) {
+  const router = useRouter();
+  const [cart, setCart] = useState<any>(null);
+  const [card, setCard] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    fetch(`/api/checkout/complete?cart=${encodeURIComponent(cartId)}`).then((r) => r.json()).then((d) => d.cart ? setCart(d.cart) : setError(d.error || "Checkout session not found."));
+  }, [cartId]);
+  const items = (cart?.items || []).map((i: any) => ({ name: i.product_title || i.title, variant: i.variant_title || "", quantity: i.quantity, price: Number(i.unit_price) * i.quantity, image: i.thumbnail || `/products/${i.product_handle}.webp` }));
+  const ship = cart?.shipping_methods?.[0];
+  const a = cart?.shipping_address || {};
+  async function pay(e: FormEvent) {
+    e.preventDefault(); setPending(true); setError("");
+    const r = await fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: cartId, card }) });
+    const d = await r.json();
+    if (!r.ok) { setError(d.error || "Payment failed."); setPending(false); return; }
+    try { localStorage.removeItem("orp_cart_v2"); } catch { /* ignore */ }
+    router.push(`/checkout/success?order=${d.display_id || d.order_id}`);
+  }
+  const summary = cart ? <OrderSummary items={items} subtotal={Number(cart.item_subtotal ?? cart.subtotal)} discounts={Number(cart.discount_total) ? [{ label: "Discount", amount: Number(cart.discount_total) }] : []}
+    shippingLabel={ship?.name || "Shipping"} shipping={Number(cart.shipping_total ?? ship?.amount ?? 0)} total={Number(cart.total)} /> : null;
+  return (
+    <CheckoutShell summary={summary} total={cart ? Number(cart.total) : undefined}>
+      <form onSubmit={pay}>
+        <section className="sc-section">
+          <div className="sc-review">
+            <div><span>Contact</span><p>{cart?.email}</p><a className="sc-link sc-small" href="/cart">Change</a></div>
+            <div><span>Ship to</span><p>{[a.address_1, a.address_2, a.city, a.postal_code, String(a.country_code || "").toUpperCase()].filter(Boolean).join(", ")}</p><a className="sc-link sc-small" href="/cart">Change</a></div>
+            <div><span>Shipping</span><p>{ship ? `${ship.name} · ${Number(ship.amount) === 0 ? "FREE" : fmt(Number(ship.amount))}` : ""}</p></div>
+          </div>
+        </section>
+        <TestPaymentBox card={card} setCard={setCard} />
+        {error && <p role="alert" className="sc-error">{error}</p>}
+        <button type="submit" className="sc-pay-now" disabled={pending || !cart}>{pending ? "Processing…" : "Pay now"}</button>
+      </form>
+    </CheckoutShell>
+  );
+}

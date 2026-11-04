@@ -21,31 +21,17 @@ export function sendToCheckout(_tab: unknown, _url?: string) {
   window.location.assign("/checkout");
 }
 
+export type CheckoutLine = { merchandiseId: string; quantity: number };
+export const CHECKOUT_LINES_KEY = "orp_checkout_lines";
+
+/** Bank / Buy Now path: hands exactly these lines to the Medusa checkout page (the cart itself is not changed). */
 export async function createCheckout(
-  lines: Array<{ merchandiseId: string; quantity: number }>,
+  lines: CheckoutLine[],
   _subtotal?: number,
   extraDiscountCodes: string[] = [],
 ) {
   try {
-    const raw = localStorage.getItem("orp_cart_v2");
-    const items = raw ? JSON.parse(raw) : [];
-    const extra = lines
-      .map((line) => {
-        const [slug, variantId] = line.merchandiseId.split("::");
-        return slug && variantId ? { slug, variantId, qty: line.quantity } : null;
-      })
-      .filter(Boolean);
-    const merged = Array.isArray(items) ? [...items] : [];
-    for (const line of extra) {
-      if (!line) continue;
-      const existing = merged.find((item) => item.slug === line.slug && item.variantId === line.variantId);
-      if (existing) existing.qty += line.qty;
-      else merged.push(line);
-    }
-    localStorage.setItem("orp_cart_v2", JSON.stringify(merged));
-    if (extraDiscountCodes[0]) {
-      localStorage.setItem("orp_discount", JSON.stringify({ code: extraDiscountCodes[0], expires: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
-    }
+    sessionStorage.setItem(CHECKOUT_LINES_KEY, JSON.stringify({ lines, codes: extraDiscountCodes }));
   } catch {
     /* storage unavailable */
   }

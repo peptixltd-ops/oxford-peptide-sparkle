@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -23,6 +24,7 @@ function DiscountCapture() {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  const onCheckout = (usePathname() || "").startsWith("/checkout");
   return (
     <CartProvider>
       <SkipToContent />
@@ -31,8 +33,8 @@ export function Providers({ children }: { children: ReactNode }) {
       <Toaster />
       <AgeVerification>
         <CookieBanner />
-        <NewsletterPopup />
-        <WhatsAppButton />
+        {!onCheckout && <NewsletterPopup />}
+        {!onCheckout && <WhatsAppButton />}
       </AgeVerification>
     </CartProvider>
   );

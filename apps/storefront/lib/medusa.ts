@@ -74,7 +74,7 @@ export function variantAmount(variant: NonNullable<StoreProduct["variants"]>[num
 export async function listProducts() {
   const regionId = getRegionId();
   const query = new URLSearchParams({
-    limit: "50",
+    limit: "100",
     fields: "id,title,handle,description,thumbnail,metadata,*variants,*variants.prices,*variants.calculated_price",
   });
   if (regionId) query.set("region_id", regionId);
