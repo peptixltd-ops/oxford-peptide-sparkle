@@ -26,3 +26,4 @@ build
 .medusa.env
 data/publishable-key.json
 data/email-outbox.jsonl
+data/email-outbox-html/

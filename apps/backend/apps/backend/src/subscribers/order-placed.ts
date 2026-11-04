@@ -1,25 +1,19 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { assignOrderNumber } from "../lib/order-number"
+import { orderEmailData } from "../lib/email/data"
+import { sendOnce } from "../lib/email/send"
+import { EMAIL_BRAND } from "../lib/email/brand"
 
 export default async function orderPlacedHandler({ event, container }: SubscriberArgs<{ id: string }>) {
   // Allocate the #PP number before anything (emails included) uses the order.
   const order_number = await assignOrderNumber(container, event.data.id)
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const notification = container.resolve(Modules.NOTIFICATION)
-  const { data } = await query.graph({
-    entity: "order",
-    fields: ["id", "email", "display_id", "total", "metadata"],
-    filters: { id: event.data.id },
-  })
-  const order = data[0]
-  if (!order?.email || order.metadata?.notifications_disabled) return
-  await notification.createNotifications({
-    to: order.email,
-    channel: "email",
-    template: "order.placed",
-    data: { order_id: order.id, order_number, display_id: order.display_id, total: order.total },
-  })
+  const res = await orderEmailData(container, event.data.id)
+  if (!res || res.order.metadata?.notifications_disabled) return
+  const data = { ...res.data, order_number: order_number || res.data.order_number }
+  if (res.order.email) {
+    await sendOnce(container, { key: `order.placed:${res.order.id}`, flow: "transactional", template: "order.placed", email: res.order.email, ref_id: res.order.id, data })
+  }
+  await sendOnce(container, { key: `order.placed.staff:${res.order.id}`, flow: "staff", template: "order.placed.staff", email: EMAIL_BRAND.staffEmail, ref_id: res.order.id, data })
 }
 
 export const config: SubscriberConfig = {

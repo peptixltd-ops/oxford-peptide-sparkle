@@ -39,7 +39,18 @@ export async function POST(request: NextRequest) {
   }
   if (body.action === "reset") {
     const result = await auth("/auth/customer/emailpass/reset-password", { identifier: body.email });
-    return NextResponse.json({ ok: result.ok, message: "If an account exists, a reset message was captured in test mode and was not emailed." });
+    return NextResponse.json({ ok: result.ok, message: "If an account exists, we've emailed a link to reset your password." });
+  }
+  if (body.action === "set-password") {
+    // Token from the reset / activation email (auth.password_reset).
+    const response = await fetch(`${backend()}/auth/customer/emailpass/update`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${body.token}` },
+      body: JSON.stringify({ email: body.email, password: body.password }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return NextResponse.json({ error: data.message || "This link has expired. Request a new one." }, { status: response.status });
+    return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });
 }

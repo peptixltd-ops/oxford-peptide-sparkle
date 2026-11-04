@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { EMAIL_FLOWS_MODULE } from "../../../modules/email-flows"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -21,8 +22,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     createSubscribers: (data: Record<string, unknown>) => Promise<unknown>
   }
   const existing = await newsletter.listSubscribers({ email })
+  const source = String(body.source || "footer").slice(0, 40)
   if (!existing.length) {
-    await newsletter.createSubscribers({ email, source: body.source || "footer", code: CODE })
+    await newsletter.createSubscribers({ email, source, code: CODE })
+  }
+  // A fresh opt-in lifts an earlier unsubscribe.
+  const flows = req.scope.resolve(EMAIL_FLOWS_MODULE) as any
+  const suppressed = await flows.listEmailSuppressions({ email })
+  if (suppressed.length) await flows.deleteEmailSuppressions(suppressed.map((s: { id: string }) => s.id))
+  if (!existing.length || suppressed.length) {
+    // Welcome email (subscriber skips source "checkout", as the Shopify flow did).
+    await req.scope.resolve(Modules.EVENT_BUS).emit({ name: "newsletter.subscribed", data: { email, source, code: CODE } })
   }
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data: customers } = await query.graph({
