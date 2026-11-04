@@ -62,6 +62,7 @@ export function CartDrawer() {
   }, [drawerOpen, closeDrawer]);
 
 
+  const [codeQuote, setCodeQuote] = useState<number | null>(null);
   const lines = items
     .map((i) => {
       const product = getProduct(i.slug);
@@ -81,7 +82,9 @@ export function CartDrawer() {
   );
 
   const promotionDiscount = promotionActive ? cartPromotionDiscount(subtotal) : 0;
-  const total = Math.max(0, subtotal - (promotionActive ? promotionDiscount : bacDiscount)) + shipping;
+  // A typed code replaces the bac water offer (codes don't combine), so use whichever the server quoted.
+  const codeDiscount = !promotionActive && codeQuote !== null ? codeQuote : null;
+  const total = Math.max(0, subtotal - (promotionActive ? promotionDiscount : codeDiscount ?? bacDiscount)) + shipping;
 
   const added = lastAdded ? getProduct(lastAdded.slug) : null;
   const addedVariant = added && lastAdded ? getVariant(added, lastAdded.variantId) : null;
@@ -242,7 +245,7 @@ export function CartDrawer() {
                 <span className="font-semibold">-{fmt(promotionDiscount)}</span>
               </div>
             )}
-            {!promotionActive && bacDiscount > 0 && (
+            {!promotionActive && codeDiscount === null && bacDiscount > 0 && (
               <div className="flex justify-between text-sm text-gold">
                 <span>Bac water offer (£{BAC_WATER_UPSELL.amountOff} off)</span>
                 <span className="font-semibold">-{fmt(bacDiscount)}</span>
@@ -263,7 +266,7 @@ export function CartDrawer() {
               <span>{fmt(total)}</span>
             </div>
 
-            {!promotionActive && <div className="mb-4"><DiscountCodeBox /></div>}
+            {!promotionActive && <div className="mb-4"><DiscountCodeBox lines={lines.map((l) => ({ merchandiseId: `${l.item.slug}::${l.item.variantId}`, quantity: l.item.qty }))} onQuote={setCodeQuote} /></div>}
             <div className="space-y-3">
               <Button
                 onClick={checkout}

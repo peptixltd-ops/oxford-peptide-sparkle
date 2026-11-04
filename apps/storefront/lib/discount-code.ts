@@ -63,3 +63,31 @@ export function discountFromSearch(search: string): string | null {
   const p = new URLSearchParams(search);
   return normalizeDiscountCode(p.get("discount") ?? p.get("discount_code"));
 }
+
+export type DiscountLine = { merchandiseId: string; quantity: number };
+
+/** Lines from the local basket (orp_cart_v2), in the slug::variant form the server expects. */
+export function basketLines(): DiscountLine[] {
+  try {
+    const items = JSON.parse(localStorage.getItem("orp_cart_v2") || "[]") as Array<{ slug: string; variantId: string; qty: number }>;
+    return items.map((i) => ({ merchandiseId: `${i.slug}::${i.variantId}`, quantity: i.qty }));
+  } catch { return []; }
+}
+
+/** Asks the server (Medusa) whether the code applies to these lines. */
+export async function checkDiscount(raw: unknown, lines: DiscountLine[] = basketLines()): Promise<{ code: string; discount: number }> {
+  const code = normalizeDiscountCode(raw);
+  if (!code) throw new Error("Enter a valid discount code.");
+  const r = await fetch("/api/discount", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, lines }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Could not check that code.");
+  return d;
+}
+
+/** Last server quote for the saved code, keyed by basket so totals never use a stale amount. */
+const quotes = new Map<string, number>();
+const keyOf = (code: string, lines: DiscountLine[]) => code + "|" + lines.map((l) => `${l.merchandiseId}x${l.quantity}`).sort().join(",");
+export function rememberQuote(code: string, lines: DiscountLine[], amount: number) { quotes.set(keyOf(code, lines), amount); emit(); }
+export function quotedDiscount(code: string | null, lines: DiscountLine[]): number | null {
+  return code ? quotes.get(keyOf(code, lines)) ?? null : null;
+}

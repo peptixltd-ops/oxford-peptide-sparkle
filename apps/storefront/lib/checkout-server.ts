@@ -115,3 +115,33 @@ export async function finalizeCart(cartId: string) {
   const r = await medusa<{ type: string; order?: { id: string; display_id?: number } }>(`/store/carts/${cartId}/complete`, { method: "POST", body: {} }).catch(() => null);
   return r?.type === "order" && r.order ? r.order : null;
 }
+
+
+/** Validates one discount code against a throwaway Medusa cart holding these lines. Throws with a customer-safe message. */
+export async function quoteDiscount(lines: CheckoutLineIn[], rawCode: string) {
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{1,40}$/.test(code)) throw new Error("Enter a valid discount code.");
+  const valid = (lines || []).filter((l) => l && l.merchandiseId && l.quantity > 0);
+  if (!valid.length) throw new Error("Add something to your basket first.");
+  const products = await listProducts();
+  const created = await medusa<{ cart: Cart }>("/store/carts", { method: "POST", body: { region_id: getRegionId() } });
+  const cartId = created.cart.id;
+  for (const line of valid) {
+    const [slug, variantId] = line.merchandiseId.split("::");
+    const product = products.find((p: { handle: string }) => p.handle === slug) as any;
+    const variant = product?.variants?.find((v: { title?: string; options?: Array<{ value: string }> }) =>
+      v.title === variantId || v.options?.some((o) => o.value === variantId)) ||
+      product?.variants?.find((v: { title?: string }) => String(v.title || "").toLowerCase().replace(/\s+/g, "-") === String(variantId).toLowerCase());
+    if (variant) await medusa(`/store/carts/${cartId}/line-items`, { method: "POST", body: { variant_id: variant.id, quantity: line.quantity } });
+  }
+  try {
+    await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: [code] } });
+  } catch {
+    throw new Error(`"${code}" isn't a valid discount code.`);
+  }
+  const cart = await getCart(cartId);
+  const applied = (cart.promotions || []).some((p) => String(p.code || "").toUpperCase() === code);
+  const discount = Math.round(Number(cart.discount_total || 0) * 100) / 100;
+  if (!applied || !(discount > 0)) throw new Error(`"${code}" can't be used with the items in your basket.`);
+  return { code, discount };
+}

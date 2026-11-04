@@ -53,6 +53,7 @@ function CartPage() {
       setOutsideUK(false);
     }
   }, []);
+  const [codeQuote, setCodeQuote] = useState<number | null>(null);
   const lines = items
     .map(i => {
       const product = getProduct(i.slug);
@@ -71,7 +72,9 @@ function CartPage() {
   );
 
   const promotionDiscount = promotionActive ? cartPromotionDiscount(subtotal) : 0;
-  const total = Math.max(0, subtotal - (promotionActive ? promotionDiscount : bacDiscount)) + shipping;
+  // A typed code replaces the bac water offer (codes don't combine), so use whichever the server quoted.
+  const codeDiscount = !promotionActive && codeQuote !== null ? codeQuote : null;
+  const total = Math.max(0, subtotal - (promotionActive ? promotionDiscount : codeDiscount ?? bacDiscount)) + shipping;
   const fmt = (n: number) => `£${n.toFixed(2)}`;
   const [cardLoading, setCardLoading] = useState(false);
   const payByCard = async () => {
@@ -161,14 +164,14 @@ function CartPage() {
                   {promotionActive && (
                     <div className="flex justify-between text-gold"><span>{CART_PROMOTION.code} – {CART_PROMOTION.percent}% off applied</span><span className="font-semibold">-{fmt(promotionDiscount)}</span></div>
                   )}
-                  {!promotionActive && bacDiscount > 0 && (
+                  {!promotionActive && codeDiscount === null && bacDiscount > 0 && (
                     <div className="flex justify-between text-gold"><span>Bac water offer (£{BAC_WATER_UPSELL.amountOff} off)</span><span className="font-semibold">-{fmt(bacDiscount)}</span></div>
                   )}
                 </div>
                 <div className="flex justify-between font-display text-xl font-medium mb-6">
                   <span>Total</span><span>{fmt(total)}</span>
                 </div>
-                {!promotionActive && <div className="mb-4"><DiscountCodeBox /></div>}
+                {!promotionActive && <div className="mb-4"><DiscountCodeBox lines={lines.map((l) => ({ merchandiseId: `${l.item.slug}::${l.item.variantId}`, quantity: l.item.qty }))} onQuote={setCodeQuote} /></div>}
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 gap-3">
                     <div className="min-w-0">

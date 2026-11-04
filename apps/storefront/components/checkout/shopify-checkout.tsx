@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
 import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
 import { CHECKOUT_LINES_KEY, type CheckoutLine } from "@/lib/shopify";
 import { track } from "@/lib/analytics";
+import { checkDiscount } from "@/lib/discount-code";
 
 /* Layout and copy follow the live Shopify checkout (checkout.oxfordresearchpeptides.com):
    centred logo bar, white form column, navy order-summary column. Payment is the
@@ -57,10 +58,10 @@ export function CheckoutShell({ children, summary, total }: { children: ReactNod
   );
 }
 
-export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply }: {
+export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied }: {
   items: Array<{ name: string; variant: string; quantity: number; price: number; image: string }>;
   subtotal: number; discounts: Array<{ label: string; amount: number }>; shippingLabel: string; shipping: number | null; total: number;
-  code?: string; setCode?: (v: string) => void; onApply?: () => void;
+  code?: string; setCode?: (v: string) => void; onApply?: () => void; codeMsg?: string; codePending?: boolean; codeApplied?: string;
 }) {
   return (
     <div className="sc-summary">
@@ -75,9 +76,15 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
       </ul>
       {setCode && (
         <div className="sc-discount">
-          <input placeholder="Discount code" value={code || ""} onChange={(e) => setCode(e.target.value)} aria-label="Discount code" />
-          <button type="button" onClick={onApply} disabled={!code}>Apply</button>
+          <input placeholder="Discount code" value={code || ""} onChange={(e) => setCode(e.target.value)} aria-label="Discount code"
+            autoCapitalize="characters" autoComplete="off" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onApply?.(); } }} />
+          <button type="button" onClick={onApply} disabled={!code || codePending}>{codePending ? "…" : "Apply"}</button>
         </div>
+      )}
+      {setCode && (codeMsg || codeApplied) && (
+        <p className={codeMsg ? "sc-error" : "sc-muted"} role={codeMsg ? "alert" : undefined} style={{ margin: "6px 0 0", fontSize: 13 }}>
+          {codeMsg || `${codeApplied} applied`}
+        </p>
       )}
       <dl className="sc-totals">
         <div><dt>Subtotal</dt><dd>{fmt(subtotal)}</dd></div>
@@ -163,6 +170,23 @@ export function FullCheckout() {
   const payOpts = usePaymentOptions();
   const [choice, setChoice] = useChoice(payOpts);
   const [code, setCode] = useState("");
+  const savedCodeRef = useRef<string>("");
+  useEffect(() => { if (ready && lines.length && savedCodeRef.current) { const c = savedCodeRef.current; savedCodeRef.current = ""; applyCode(c); } }, [ready, lines]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [codeQuote, setCodeQuote] = useState<{ code: string; discount: number } | null>(null);
+  const [codeMsg, setCodeMsg] = useState("");
+  const [codePending, setCodePending] = useState(false);
+  async function applyCode(raw = code) {
+    const c = String(raw || "").trim().toUpperCase();
+    if (!c) return;
+    setCodePending(true); setCodeMsg("");
+    try {
+      const q = await checkDiscount(c, lines);
+      setCodeQuote(q); setCode(q.code);
+      try { localStorage.setItem("orp_discount", JSON.stringify({ code: q.code, expires: Date.now() + 2592000000 })); } catch { /* ignore */ }
+    } catch (err) {
+      setCodeQuote(null); setCodeMsg(err instanceof Error ? err.message : "Code not valid");
+    } finally { setCodePending(false); }
+  }
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -175,7 +199,7 @@ export function FullCheckout() {
         const parts = String(saved.name || "").split(" ");
         setV((cur) => ({ ...cur, email: saved.email || "", country: saved.country || "GB", first: parts.slice(0, -1).join(" "), last: parts.slice(-1)[0] || "", address1: saved.address1 || "", address2: saved.address2 || "", city: saved.city || "", postcode: saved.postcode || "", phone: saved.phone || "" }));
       }
-      const d = JSON.parse(localStorage.getItem("orp_discount") || "null"); if (d?.code) setCode(d.code);
+      const d = JSON.parse(localStorage.getItem("orp_discount") || "null"); if (d?.code) { setCode(d.code); savedCodeRef.current = d.code; }
     } catch { /* ignore */ }
   }, []);
 
@@ -185,7 +209,10 @@ export function FullCheckout() {
   let shipErr = "";
   try { shipping = niftiPayShipping(base.subtotal, v.country, method); } catch (e) { shipErr = e instanceof Error ? e.message : "Unavailable"; }
   if (v.country === "NO") shipErr = "Shipping to Norway is not available.";
-  const summary = buildNiftiPaySummary(lines, hasAddress && shipping !== null ? shipping : 0);
+  const baseSummary = buildNiftiPaySummary(lines, hasAddress && shipping !== null ? shipping : 0);
+  // A valid code replaces the automatic bac water offer (codes don't combine), same as the server.
+  const summary = codeQuote ? { ...baseSummary, discounts: [{ label: `Discount (${codeQuote.code})`, amount: codeQuote.discount }],
+    total: Math.round((Math.max(0, baseSummary.subtotal - codeQuote.discount) + baseSummary.shipping) * 100) / 100 } : baseSummary;
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((cur) => ({ ...cur, [k]: e.target.value }));
 
   async function submit(e: FormEvent) {
@@ -194,7 +221,7 @@ export function FullCheckout() {
     track("begin_checkout", { currency: "GBP", value: summary.subtotal });
     try {
       const customer = { first_name: v.first, last_name: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, phone: v.phone, address1: v.address1, address2: v.address2, city: v.city, postcode: v.postcode, country: v.country };
-      const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(code ? [code] : [])] }) });
+      const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(codeQuote ? [codeQuote.code] : [])] }) });
       const p = await prep.json();
       if (!prep.ok) throw new Error(p.error || "Could not prepare your order.");
       const d = await pay(p.cart_id, choice, card);
@@ -209,7 +236,7 @@ export function FullCheckout() {
 
   const summaryEl = <OrderSummary items={summary.items} subtotal={summary.subtotal} discounts={summary.discounts}
     shippingLabel={v.country === "GB" ? "Shipping" : "Shipping"} shipping={hasAddress && shipping !== null ? shipping : null} total={summary.total} code={code} setCode={setCode}
-    onApply={() => { try { localStorage.setItem("orp_discount", JSON.stringify({ code: code.toUpperCase(), expires: Date.now() + 2592000000 })); } catch { /* ignore */ } }} />;
+    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} />;
 
   if (ready && !lines.length) {
     return <CheckoutShell summary={summaryEl}><section className="sc-section"><h2>Your cart is empty</h2><p><a className="sc-link" href="/shop">Continue shopping</a></p></section></CheckoutShell>;
