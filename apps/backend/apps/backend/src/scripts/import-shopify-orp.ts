@@ -216,7 +216,7 @@ export default async function importShopifyOrp({ container }: any) {
     })
     const fulfillments = o.fulfillments.map((f: any) => ({ status: f.status, created_at: f.createdAt, tracking: f.trackingInfo }))
     const metadata = {
-      shopify_id: o.id, shopify_order_name: o.name, shopify_order_number: o.name.replace(/^#/, ""),
+      shopify_id: o.id, shopify_order_name: o.name, order_number: o.name, shopify_order_number: o.name.replace(/^#/, ""),
       shopify_created_at: o.createdAt, shopify_processed_at: o.processedAt, shopify_cancelled_at: o.cancelledAt,
       shopify_cancel_reason: o.cancelReason, shopify_closed_at: o.closedAt,
       shopify_financial_status: o.displayFinancialStatus, shopify_fulfillment_status: o.displayFulfillmentStatus,
@@ -247,6 +247,10 @@ export default async function importShopifyOrp({ container }: any) {
       items, shipping_methods, metadata, no_notification: true,
     } as any])
     await pg.raw(`update "order" set created_at = ?, canceled_at = ? where id = ?`, [o.processedAt || o.createdAt, o.cancelledAt, made.id])
+    // Keep the #PP number reserved and pointing at the (re)created order.
+    await pg.raw(`create table if not exists orp_order_number (number bigint primary key, order_id text not null unique, created_at timestamptz not null default now())`)
+    await pg.raw(`delete from orp_order_number where order_id = ?`, [prev || ""])
+    await pg.raw(`insert into orp_order_number(number, order_id) values (?, ?) on conflict (number) do update set order_id = excluded.order_id`, [Number(o.name.replace(/\D/g, "")), made.id])
     if (!prev) oCreated++
     await syncPaymentsAndFulfilments(o, made.id)
   }
