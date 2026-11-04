@@ -126,6 +126,21 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-bone/10">
+        <div className="container-x py-4 flex flex-wrap items-center justify-center md:justify-start gap-2" aria-label="Accepted payment methods">
+          <span className="sr-only">We accept</span>
+          {[
+            { src: "/payments/applepay.svg", alt: "Apple Pay", w: "w-9" },
+            { src: "/payments/visa.svg", alt: "Visa", w: "w-8" },
+            { src: "/payments/mastercard.svg", alt: "Mastercard", w: "w-7" },
+            { src: "/payments/paybybank.svg", alt: "Pay by bank", w: "w-24" },
+          ].map((m) => (
+            <span key={m.alt} className="h-8 min-w-[3.25rem] px-2 inline-flex items-center justify-center rounded-[3px] bg-white">
+              <img src={m.src} alt={m.alt} className={`${m.w} h-6 object-contain`} loading="lazy" width={40} height={20} />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="border-t border-bone/10">
         <div className="container-x py-5 flex flex-col md:flex-row justify-between items-center gap-3 text-[11px] text-bone/50 text-center md:text-left">
           <div>© 2026 Oxford Research Syndicate Ltd. All Rights Reserved.</div>
           <div>Research Use Only. Not for Human or Animal Consumption.</div>

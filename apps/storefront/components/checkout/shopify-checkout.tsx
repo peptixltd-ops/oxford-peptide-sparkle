@@ -89,24 +89,66 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
   );
 }
 
-export function TestPaymentBox({ card, setCard }: { card: string; setCard: (v: string) => void }) {
+export type PayChoice = "niftipay" | "wallid" | "sandbox";
+type PayOpts = Record<string, { enabled: boolean; mode: string }>;
+
+export function usePaymentOptions() {
+  const [opts, setOpts] = useState<PayOpts | null>(null);
+  useEffect(() => { fetch("/api/checkout/complete?options=1").then((r) => r.json()).then(setOpts).catch(() => setOpts({ sandbox: { enabled: true, mode: "sandbox" } })); }, []);
+  return opts;
+}
+
+const LOGO = (src: string, alt: string, w = 34) => <img src={src} alt={alt} width={w} height={20} style={{ height: 20, width: w, objectFit: "contain" }} />;
+
+/** Payment section: NiftiPay (card / Apple Pay / Google Pay), Wallid (Pay by bank), sandbox test card. */
+export function PaymentBox({ card, setCard, choice, setChoice, opts }: { card: string; setCard: (v: string) => void; choice: PayChoice; setChoice: (c: PayChoice) => void; opts: PayOpts | null }) {
+  const off = (k: string) => !opts?.[k]?.enabled;
+  const row = (k: PayChoice, title: ReactNode, logos: ReactNode, body: ReactNode) => (
+    <div className={`sc-pay-opt ${choice === k ? "sc-pay-opt-on" : ""} ${off(k) ? "sc-pay-opt-off" : ""}`}>
+      <label className="sc-pay-head">
+        <input type="radio" name="payment" value={k} checked={choice === k} disabled={off(k)} onChange={() => setChoice(k)} />
+        <strong>{title}</strong><span className="sc-cards">{logos}</span>
+      </label>
+      {choice === k && <div className="sc-pay-body">{body}</div>}
+    </div>
+  );
   return (
     <section className="sc-section">
       <h2>Payment</h2>
       <p className="sc-muted">All transactions are secure and encrypted.</p>
       <div className="sc-pay">
-        <div className="sc-pay-head"><strong>Credit or debit card (test mode)</strong><span className="sc-cards">VISA · MC · AMEX</span></div>
-        <div className="sc-pay-body">
+        {row("niftipay", <>Card, Apple Pay or Google Pay{off("niftipay") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
+          <>{LOGO("/payments/visa.svg", "Visa")}{LOGO("/payments/mastercard.svg", "Mastercard", 28)}{LOGO("/payments/applepay.svg", "Apple Pay")}</>,
+          <p className="sc-muted">After clicking “Pay now”, you will be redirected to NiftiPay to complete your purchase securely.</p>)}
+        {row("wallid", <>Pay by bank{off("wallid") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
+          LOGO("/payments/paybybank.svg", "Pay by bank", 80),
+          <p className="sc-muted">After clicking “Pay now”, you will be redirected to Wallid to approve the payment in your banking app.</p>)}
+        {row("sandbox", "Test card (staging only)", <>VISA · MC</>, <>
           <Field label="Card number"><input inputMode="numeric" autoComplete="off" placeholder="Card number" value={card} onChange={(e) => setCard(e.target.value)} required name="card" /></Field>
           <div className="sc-row">
             <Field label="Expiration date (MM / YY)"><input placeholder="Expiration date (MM / YY)" name="exp" required defaultValue="12 / 30" /></Field>
             <Field label="Security code"><input placeholder="Security code" name="cvc" required defaultValue="123" /></Field>
           </div>
           <p className="sc-muted">Staging test payments only. Use 4242 4242 4242 4242. Nothing is charged.</p>
-        </div>
+        </>)}
       </div>
     </section>
   );
+}
+
+/** Pick the first enabled real provider, else the sandbox. */
+function useChoice(opts: PayOpts | null): [PayChoice, (c: PayChoice) => void] {
+  const [c, setC] = useState<PayChoice>("sandbox");
+  useEffect(() => { if (opts?.niftipay?.enabled) setC("niftipay"); else if (opts?.wallid?.enabled) setC("wallid"); }, [opts]);
+  return [c, setC];
+}
+
+/** POST to complete; sandbox returns an order, real providers return a hosted-page redirect. */
+async function pay(cartId: string, provider: PayChoice, card: string) {
+  const r = await fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: cartId, card, provider }) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Payment failed.");
+  return d as { redirect_url?: string; order_id?: string; display_id?: number };
 }
 
 /** Full one-page checkout used by "Pay by bank", Buy Now and /checkout. */
@@ -118,6 +160,8 @@ export function FullCheckout() {
   const [v, setV] = useState({ email: "", country: "GB", first: "", last: "", address1: "", address2: "", city: "", postcode: "", phone: "" });
   const [method, setMethod] = useState<NiftiPayShippingMethod>("standard");
   const [card, setCard] = useState("");
+  const payOpts = usePaymentOptions();
+  const [choice, setChoice] = useChoice(payOpts);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -153,9 +197,8 @@ export function FullCheckout() {
       const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(code ? [code] : [])] }) });
       const p = await prep.json();
       if (!prep.ok) throw new Error(p.error || "Could not prepare your order.");
-      const done = await fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: p.cart_id, card }) });
-      const d = await done.json();
-      if (!done.ok) throw new Error(d.error || "Payment failed.");
+      const d = await pay(p.cart_id, choice, card);
+      if (d.redirect_url) { window.location.href = d.redirect_url; return; }
       try { localStorage.removeItem("orp_cart_v2"); sessionStorage.removeItem(CHECKOUT_LINES_KEY); } catch { /* ignore */ }
       track("purchase", { currency: "GBP", transaction_id: d.order_id, value: summary.total });
       router.push(`/checkout/success?order=${d.display_id || d.order_id}`);
@@ -221,7 +264,7 @@ export function FullCheckout() {
               </div>
             )}
         </section>
-        <TestPaymentBox card={card} setCard={setCard} />
+        <PaymentBox card={card} setCard={setCard} choice={choice} setChoice={setChoice} opts={payOpts} />
         <section className="sc-section">
           <h3>Billing address</h3>
           <div className="sc-options">
@@ -241,6 +284,8 @@ export function PayStep({ cartId }: { cartId: string }) {
   const router = useRouter();
   const [cart, setCart] = useState<any>(null);
   const [card, setCard] = useState("");
+  const payOpts = usePaymentOptions();
+  const [choice, setChoice] = useChoice(payOpts);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   useEffect(() => {
@@ -249,11 +294,11 @@ export function PayStep({ cartId }: { cartId: string }) {
   const items = (cart?.items || []).map((i: any) => ({ name: i.product_title || i.title, variant: i.variant_title || "", quantity: i.quantity, price: Number(i.unit_price) * i.quantity, image: i.thumbnail || `/products/${i.product_handle}.webp` }));
   const ship = cart?.shipping_methods?.[0];
   const a = cart?.shipping_address || {};
-  async function pay(e: FormEvent) {
+  async function submitPay(e: FormEvent) {
     e.preventDefault(); setPending(true); setError("");
-    const r = await fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: cartId, card }) });
-    const d = await r.json();
-    if (!r.ok) { setError(d.error || "Payment failed."); setPending(false); return; }
+    let d;
+    try { d = await pay(cartId, choice, card); } catch (err) { setError(err instanceof Error ? err.message : "Payment failed."); setPending(false); return; }
+    if (d.redirect_url) { window.location.href = d.redirect_url; return; }
     try { localStorage.removeItem("orp_cart_v2"); } catch { /* ignore */ }
     router.push(`/checkout/success?order=${d.display_id || d.order_id}`);
   }
@@ -261,7 +306,7 @@ export function PayStep({ cartId }: { cartId: string }) {
     shippingLabel={ship?.name || "Shipping"} shipping={Number(cart.shipping_total ?? ship?.amount ?? 0)} total={Number(cart.total)} /> : null;
   return (
     <CheckoutShell summary={summary} total={cart ? Number(cart.total) : undefined}>
-      <form onSubmit={pay}>
+      <form onSubmit={submitPay}>
         <section className="sc-section">
           <div className="sc-review">
             <div><span>Contact</span><p>{cart?.email}</p><a className="sc-link sc-small" href="/cart">Change</a></div>
@@ -269,7 +314,7 @@ export function PayStep({ cartId }: { cartId: string }) {
             <div><span>Shipping</span><p>{ship ? `${ship.name} · ${Number(ship.amount) === 0 ? "FREE" : fmt(Number(ship.amount))}` : ""}</p></div>
           </div>
         </section>
-        <TestPaymentBox card={card} setCard={setCard} />
+        <PaymentBox card={card} setCard={setCard} choice={choice} setChoice={setChoice} opts={payOpts} />
         {error && <p role="alert" className="sc-error">{error}</p>}
         <button type="submit" className="sc-pay-now" disabled={pending || !cart}>{pending ? "Processing…" : "Pay now"}</button>
       </form>

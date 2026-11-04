@@ -51,6 +51,31 @@ module.exports = defineConfig({
             id: "sandbox",
             options: { mode: "sandbox" },
           },
+          {
+            // NiftiPay card / Apple Pay / Google Pay. Env only; staging refuses live mode.
+            resolve: "./src/modules/niftipay-payment",
+            id: "niftipay",
+            options: {
+              apiKey: process.env.NIFTIPAY_API_KEY,
+              integrationId: process.env.NIFTIPAY_INTEGRATION_ID,
+              webhookSecret: process.env.NIFTIPAY_WEBHOOK_SECRET,
+              baseUrl: process.env.NIFTIPAY_BASE_URL,
+              mode: process.env.NIFTIPAY_MODE || "sandbox",
+            },
+          },
+          {
+            // Wallid Pay by Bank. Env only; staging refuses live mode.
+            resolve: "./src/modules/wallid-payment",
+            id: "wallid",
+            options: {
+              terminalId: process.env.WALLID_TERMINAL_ID,
+              terminalSecret: process.env.WALLID_TERMINAL_SECRET,
+              apiBaseUrl: process.env.WALLID_API_BASE_URL,
+              payBaseUrl: process.env.WALLID_PAY_BASE_URL,
+              paymentType: process.env.WALLID_PAYMENT_TYPE,
+              mode: process.env.WALLID_MODE || "sandbox",
+            },
+          },
         ],
       },
     },

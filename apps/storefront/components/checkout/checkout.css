@@ -61,3 +61,11 @@
 .sc-mobile-toggle b{color:#000;font-size:17px}
 @media(min-width:1000px){.sc-mobile-toggle{display:none}}
 @media(max-width:749px){.sc-row{flex-direction:column;gap:0}.sc-logo{height:72px}.sc-header{border-bottom:0}}
+.sc-pay-opt+.sc-pay-opt{border-top:1px solid #dedede}
+.sc-pay-opt .sc-pay-head{justify-content:flex-start;gap:10px;background:#fff;border-bottom:0;box-shadow:none;cursor:pointer}
+.sc-pay-opt .sc-pay-head strong{flex:1;font-weight:500}
+.sc-pay-opt-on .sc-pay-head{background:#f4f5fa;box-shadow:inset 0 0 0 1px #131b3d;border-bottom:1px solid #dedede}
+.sc-pay-opt-off .sc-pay-head{cursor:not-allowed;color:#8a8a8a}
+.sc-pay-opt-off img{opacity:.45}
+.sc-cards{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#707070}
+.sc-unavail{font-size:12px;color:#8a8a8a;font-weight:400}

@@ -80,3 +80,35 @@ export async function completeCart(cartId: string, card: string) {
   if (completed.type !== "order" || !completed.order) throw new Error("Payment was not completed.");
   return completed.order;
 }
+
+
+export type PaymentChoice = "sandbox" | "niftipay" | "wallid";
+const PROVIDERS: Record<PaymentChoice, string> = { sandbox: "pp_sandbox_sandbox", niftipay: "pp_niftipay_niftipay", wallid: "pp_wallid_wallid" };
+
+export async function paymentOptions() {
+  try { return await medusa<Record<string, { provider_id: string; enabled: boolean; mode: string }>>("/store/payment-options"); }
+  catch { return { sandbox: { provider_id: PROVIDERS.sandbox, enabled: true, mode: "sandbox" }, niftipay: { provider_id: PROVIDERS.niftipay, enabled: false, mode: "sandbox" }, wallid: { provider_id: PROVIDERS.wallid, enabled: false, mode: "sandbox" } }; }
+}
+
+/** Starts payment. Sandbox completes immediately; NiftiPay / Wallid return a hosted-page redirect. */
+export async function startPayment(cartId: string, choice: PaymentChoice, card: string, origin: string) {
+  if (choice === "sandbox" || !PROVIDERS[choice]) return { order: await completeCart(cartId, card) };
+  const opts = await paymentOptions();
+  if (!opts[choice]?.enabled) throw Object.assign(new Error("This payment method is not available on staging yet. Please use the test card."), { status: 409 });
+  const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string } };
+  const collection = await medusa<{ payment_collection: { id: string } }>("/store/payment-collections", { method: "POST", body: { cart_id: cartId } });
+  const returnUrl = `${origin}/checkout/return?cart=${encodeURIComponent(cartId)}`;
+  const res = await medusa<{ payment_collection: { payment_sessions?: { provider_id: string; data?: { redirect_url?: string } }[] } }>(
+    `/store/payment-collections/${collection.payment_collection.id}/payment-sessions`,
+    { method: "POST", body: { provider_id: PROVIDERS[choice], data: { return_url: returnUrl, cancel_url: `${origin}/checkout`, email: cart.email, name: [cart.shipping_address?.first_name, cart.shipping_address?.last_name].filter(Boolean).join(" ") } } },
+  );
+  const session = res.payment_collection.payment_sessions?.find((x) => x.provider_id === PROVIDERS[choice]);
+  if (!session?.data?.redirect_url) throw new Error("Payment provider did not return a payment page.");
+  return { redirect_url: session.data.redirect_url };
+}
+
+/** Called from the return page: completes the cart once the provider reports the payment as paid. */
+export async function finalizeCart(cartId: string) {
+  const r = await medusa<{ type: string; order?: { id: string; display_id?: number } }>(`/store/carts/${cartId}/complete`, { method: "POST", body: {} }).catch(() => null);
+  return r?.type === "order" && r.order ? r.order : null;
+}

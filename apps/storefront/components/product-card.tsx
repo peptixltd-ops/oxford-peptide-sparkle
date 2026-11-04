@@ -113,14 +113,6 @@ export function ProductCard({ p }: { p: Product }) {
         >
           {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : "BUY NOW"}
         </button>
-        <Button
-          variant="outline"
-          onClick={() => void payByCard()}
-          disabled={loading || cardLoading}
-          className="col-span-2 w-full h-auto min-h-11 rounded-none px-2 py-3 border-navy-deep text-navy-deep text-[10px] font-bold tracking-normal whitespace-normal leading-snug hover:bg-navy-deep hover:text-bone shadow-none disabled:opacity-60"
-        >
-          {cardLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : "Pay by card / Apple Pay / Google Pay"}
-        </Button>
       </div>
       <BacWaterBuyNowDialog
         open={offerOpen}

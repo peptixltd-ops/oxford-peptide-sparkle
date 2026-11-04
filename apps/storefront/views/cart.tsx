@@ -170,18 +170,7 @@ function CartPage() {
                 </div>
                 {!promotionActive && <div className="mb-4"><DiscountCodeBox /></div>}
                 <div className="space-y-3">
-                  <p className="text-xs text-muted-foreground">Choose how you'd like to pay</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="min-w-0">
-                      <Button
-                        onClick={payByCard}
-                        disabled={cardLoading || loading || lines.length === 0}
-                        aria-label="Pay by card / Apple Pay / Google Pay"
-                        className="w-full h-14 rounded-none px-2 py-3 bg-gold text-navy-deep text-xs font-bold whitespace-normal shadow-none hover:bg-gold-soft disabled:opacity-60"
-                      >
-                        {cardLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Pay by card / Apple Pay / Google Pay"}
-                      </Button>
-                    </div>
+                  <div className="grid grid-cols-1 gap-3">
                     <div className="min-w-0">
                 <Button
                   onClick={async () => {
@@ -210,12 +199,12 @@ function CartPage() {
                     }
                   }}
                   disabled={loading || cardLoading || lines.length === 0}
-                  aria-label="Pay by bank"
+                  aria-label="Checkout"
                   className="w-full h-14 rounded-none px-2 py-3 bg-gold text-navy-deep text-xs font-bold whitespace-normal shadow-none hover:bg-gold-soft disabled:opacity-60"
                 >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Pay by bank"}
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "CHECKOUT"}
                 </Button>
-                      <p className="mt-1.5 text-center text-[10px] text-muted-foreground">UK bank accounts only</p>
+                      <p className="mt-1.5 text-center text-[10px] text-muted-foreground">Card, Apple Pay, Google Pay or Pay by bank at checkout</p>
                     </div>
                   </div>
                   {outsideUK && <p className="text-[11px] text-muted-foreground">Paying from outside the UK? Card is quickest.</p>}
