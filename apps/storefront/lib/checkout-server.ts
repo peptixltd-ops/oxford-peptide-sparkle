@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { medusa, listProducts, quoteShipping, getRegionId } from "@/lib/medusa";
 
 export type CheckoutLineIn = { merchandiseId: string; quantity: number };
@@ -39,6 +40,9 @@ export async function prepareCart(input: { lines: CheckoutLineIn[]; customer: Cu
     if (!variant) throw new Error(`Product unavailable: ${slug} ${variantId}`);
     await medusa(`/store/carts/${cartId}/line-items`, { method: "POST", body: { variant_id: variant.id, quantity: line.quantity } });
   }
+  const parsedPhone = parsePhoneNumberFromString(String(input.customer.phone || ""), country as any);
+  if (!parsedPhone || !parsedPhone.isValid()) throw new Error("Please enter a valid phone number.");
+  input.customer.phone = parsedPhone.number; // E.164 on shipping + billing address (and sent to NiftiPay)
   const { first, last } = splitName(input.customer);
   const address = {
     first_name: first, last_name: last, address_1: input.customer.address1, address_2: input.customer.address2 || undefined,

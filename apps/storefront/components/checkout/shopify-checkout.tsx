@@ -8,6 +8,8 @@ import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
 import { CHECKOUT_LINES_KEY, type CheckoutLine } from "@/lib/shopify";
 import { track } from "@/lib/analytics";
 import { checkDiscount } from "@/lib/discount-code";
+import { PhoneField, isDialCountry, toE164 } from "@/components/checkout/phone-field";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 
 /* Layout and copy follow the live Shopify checkout (checkout.oxfordresearchpeptides.com):
    centred logo bar, white form column, navy order-summary column. Payment is the
@@ -164,7 +166,16 @@ export function FullCheckout() {
   const [lines, setLines] = useState<CheckoutLine[]>([]);
   const [codes, setCodes] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
+  const [dial, setDialState] = useState<CountryCode>("GB");
+  const dialManual = useRef(false);
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const setDial = (cc: CountryCode, manual: boolean) => { if (manual) dialManual.current = true; setDialState(cc); };
   const [v, setV] = useState({ email: "", country: "GB", first: "", last: "", address1: "", address2: "", city: "", postcode: "", phone: "" });
+  useEffect(() => { // default dial code from the visitor's IP country (server-side lookup, falls back to GB)
+    fetch("/api/geo").then((r) => r.json()).then((g) => { if (!dialManual.current && isDialCountry(g?.country)) setDialState(g.country); }).catch(() => {});
+  }, []);
+  useEffect(() => { if (!dialManual.current && isDialCountry(v.country)) setDialState(v.country); }, [v.country]);
+  const phoneE164 = toE164(v.phone, dial);
   const [method, setMethod] = useState<NiftiPayShippingMethod>("standard");
   const [card, setCard] = useState("");
   const payOpts = usePaymentOptions();
@@ -197,7 +208,7 @@ export function FullCheckout() {
       const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "null");
       if (saved) {
         const parts = String(saved.name || "").split(" ");
-        setV((cur) => ({ ...cur, email: saved.email || "", country: saved.country || "GB", first: parts.slice(0, -1).join(" "), last: parts.slice(-1)[0] || "", address1: saved.address1 || "", address2: saved.address2 || "", city: saved.city || "", postcode: saved.postcode || "", phone: saved.phone || "" }));
+        setV((cur) => ({ ...cur, email: saved.email || "", country: saved.country || "GB", first: parts.slice(0, -1).join(" "), last: parts.slice(-1)[0] || "", address1: saved.address1 || "", address2: saved.address2 || "", city: saved.city || "", postcode: saved.postcode || "", phone: (() => { const p = saved.phone ? parsePhoneNumberFromString(String(saved.phone)) : undefined; if (p?.country) { dialManual.current = true; setDialState(p.country); return p.nationalNumber; } return saved.phone || ""; })() }));
       }
       const d = JSON.parse(localStorage.getItem("orp_discount") || "null"); if (d?.code) { setCode(d.code); savedCodeRef.current = d.code; }
     } catch { /* ignore */ }
@@ -217,10 +228,11 @@ export function FullCheckout() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!phoneE164) { setPhoneTouched(true); setError("Please enter a valid phone number."); return; }
     setError(""); setPending(true);
     track("begin_checkout", { currency: "GBP", value: summary.subtotal });
     try {
-      const customer = { first_name: v.first, last_name: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, phone: v.phone, address1: v.address1, address2: v.address2, city: v.city, postcode: v.postcode, country: v.country };
+      const customer = { first_name: v.first, last_name: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, phone: phoneE164, address1: v.address1, address2: v.address2, city: v.city, postcode: v.postcode, country: v.country };
       const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(codeQuote ? [codeQuote.code] : [])] }) });
       const p = await prep.json();
       if (!prep.ok) throw new Error(p.error || "Could not prepare your order.");
@@ -267,6 +279,9 @@ export function FullCheckout() {
             <Field label="City"><input name="address-level2" autoComplete="address-level2" placeholder="City" value={v.city} onChange={set("city")} required /></Field>
             <Field label="Postcode"><input name="postal-code" autoComplete="postal-code" placeholder="Postcode" value={v.postcode} onChange={set("postcode")} required /></Field>
           </div>
+          <div onBlur={() => { if (v.phone) setPhoneTouched(true); }}>
+            <PhoneField country={dial} onCountry={(cc) => setDial(cc, true)} value={v.phone} onChange={(ph) => setV((cur) => ({ ...cur, phone: ph }))} showError={phoneTouched} />
+          </div>
           <label className="sc-check"><input type="checkbox" /> Save this information for next time</label>
           <label className="sc-check"><input type="checkbox" /> Text me with news and offers</label>
         </section>
@@ -300,7 +315,8 @@ export function FullCheckout() {
           </div>
         </section>
         {error && <p role="alert" className="sc-error">{error}</p>}
-        <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr)}>{pending ? "Processing…" : "Pay now"}</button>
+        <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr) || !phoneE164} onClick={() => { if (!phoneE164) setPhoneTouched(true); }}>{pending ? "Processing…" : "Pay now"}</button>
+        {!phoneE164 && <p className="sc-muted" style={{ marginTop: 8, fontSize: 13 }}>Enter a valid phone number to continue.</p>}
       </form>
     </CheckoutShell>
   );

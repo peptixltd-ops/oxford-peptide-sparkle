@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Builds go to a scratch dir (NEXT_DIST_DIR) and are swapped in, so a running server never serves a half-built .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   transpilePackages: ["@orp/ui", "@orp/config"],
   eslint: { ignoreDuringBuilds: true },
   async redirects() {
