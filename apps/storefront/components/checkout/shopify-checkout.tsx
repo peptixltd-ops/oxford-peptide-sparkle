@@ -136,6 +136,7 @@ export function PaymentBox({ choice, setChoice, opts }: { choice: PayChoice; set
               {UK_BANKS.map((b) => (
                 <li key={b.slug}><img src={`/payments/banks/${b.slug}.svg`} alt={b.name} width={72} height={28} /></li>
               ))}
+              <li className="sc-banks-more">+ and more</li>
             </ul>
             <p className="sc-muted">After clicking “Pay now”, you will be redirected to Wallid to approve the payment in your banking app.</p>
           </>)}

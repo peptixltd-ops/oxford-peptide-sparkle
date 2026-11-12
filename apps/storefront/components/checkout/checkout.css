@@ -99,5 +99,6 @@
 .sc-banks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;list-style:none;margin:0 0 12px;padding:0}
 .sc-banks li{display:flex;align-items:center;justify-content:center;height:44px;padding:0 8px;background:#fff;border:1px solid #e6e6e6;border-radius:6px}
 .sc-banks img{display:block;height:22px;width:auto;max-width:100%;object-fit:contain}
+.sc-banks-more{color:#3d4a6b;font-size:12px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
 .sc-pay-opt .sc-pay-head strong{display:flex;align-items:center;flex-wrap:wrap;gap:2px 0}
 .sc-bank-off dt,.sc-bank-off dd{color:#c4a15a;font-weight:600}
