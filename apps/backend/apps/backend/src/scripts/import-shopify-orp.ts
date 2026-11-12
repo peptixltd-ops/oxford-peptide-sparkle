@@ -133,13 +133,18 @@ export default async function importShopifyOrp({ container }: any) {
     }))
     if (addrs.length) await customerSvc.createCustomerAddresses(addrs)
     await pg.raw(`update customer set created_at = ? where id = ?`, [c.createdAt, id])
-    if (email && c.tags.includes("newsletter") && consent?.marketingState === "SUBSCRIBED") {
+    if (email && c.tags.includes("newsletter") && consent?.marketingState === "SUBSCRIBED" && process.env.ORP_IMPORT_SUPPRESS_EMAIL !== "1") {
       const [sub] = await newsletter.listSubscribers({ email })
       const src = c.tags.includes("popup") ? "popup" : c.tags.includes("footer") ? "footer" : "shopify-import"
       if (!sub) await newsletter.createSubscribers({ email, source: src, code: welcome.get(c.id) || "OXFORDWELCOME10" })
     }
   }
   logger.info(`[orp-import] customers created=${cCreated} updated=${cUpdated} skipped=${cSkipped}`)
+  for (const o of groups.orp) {
+    const sid = o.customer?.id
+    if (sid && !customerMap.has(sid) && byShopifyId.get(sid)) customerMap.set(sid, byShopifyId.get(sid).id)
+  }
+
 
   // ---------- orders ----------
   const paymentSvc = container.resolve(Modules.PAYMENT)
@@ -260,7 +265,7 @@ export default async function importShopifyOrp({ container }: any) {
   // ---------- promotions (ORP codes only) ----------
   const disc = raw("discounts.json").discountNodes.nodes
   const welcomeCodes: Record<string, number> = raw("welcome-codes.json")
-  const ORP_TITLES = /^(OXFORD|WELCOMEBACK10|COMEBACK20|Bac Water|Welcome 10%|Abandoned Checkout)/
+  const ORP_TITLES = /^(OXFORD|WELCOMEBACK10|COMEBACK20|WELCOME10|Bac Water|Welcome 10%|Abandoned Checkout|HALLOWEEN|SAVED10|Saved10)/
   const { data: bacProducts } = await query.graph({ entity: "product", fields: ["id", "handle"], filters: { handle: "bacteriostatic-water" } })
   let pUp = 0, pNew = 0
   const upsert = async (codeStr: string, d: any, shopifyId: string, usage: number | null) => {
@@ -286,6 +291,13 @@ export default async function importShopifyOrp({ container }: any) {
     if (d.__typename !== "DiscountCodeBasic" || !ORP_TITLES.test(d.title || "")) continue
     if ((d.codesCount?.count || 0) > 1) { for (const [c, u] of Object.entries(welcomeCodes)) await upsert(c, d, n.id, u) }
     else for (const c of d.codes.nodes) await upsert(c.code, d, n.id, d.asyncUsageCount ?? null)
+  }
+  for (const n of disc) {
+    const d = n.discount
+    if (d.__typename !== "DiscountAutomaticBasic" || !ORP_TITLES.test(d.title || "")) continue
+    const codeStr = String(d.title || "").replace(/\s+/g, "").toUpperCase()
+    if (!codeStr) continue
+    await upsert(codeStr, d, n.id, d.asyncUsageCount ?? null)
   }
   logger.info(`[orp-import] promotions created=${pNew} updated=${pUp}`)
 }

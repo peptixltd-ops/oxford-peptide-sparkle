@@ -46,3 +46,27 @@ Unit tests: `node --test packages/config/shipping.test.mjs migration/shopify/fil
 | Any | Norway | Address update rejected (country not on the region) |
 
 Sandbox order `order_01M641XZMRHNGAE33Z8TXQSZSD`: goods £6.00, `OXFORDWELCOME10` −£0.60, shipping £3.99, total £9.39. No tax line. Receipt appended to the local outbox only.
+
+## 12 November 2026 delta sync
+
+Read-only Shopify Admin pull (MCP; no Admin token is stored in this environment). Idempotent upsert into Medusa. No Shopify writes, no database drop, no customer emails sent (local outbox only; subscriber welcome events suppressed).
+
+| Check | Shopify (ORP / store) | Medusa after sync |
+| --- | --- | --- |
+| Products | 47 active ORP + 1 draft Semaglutide (`semaglutide-2`) | 47 published, 0 Semaglutide |
+| Variants | 66 ORP (plus 1 draft Semaglutide variant, not imported) | 66 |
+| Customers (ORP-attributed) | Store-wide 570; ORP = order-linked or `newsletter` tag | 444 total, 404 with a Shopify id (+13 new) |
+| Orders (ORP-only) | 247 (233 previously + 14 new since 4 Nov; 0 mixed-vendor in the delta) | 247 Shopify-linked (278 including staging/sandbox) |
+| Order revenue (ORP `totalPrice`) | £19,625.46 | £19,625.46 (`shopify_total`); current remaining £19,564.51 |
+| Last ORP order | #PP313116, 11 Nov 2026 14:42 London, PAID / UNFULFILLED, £45.00 | same |
+| Discounts | Welcome 10% (17 codes), OXFORD15, WELCOMEBACK10, COMEBACK20, BACWATER2OFF, BACWATER20, abandoned-checkout credits, SAVED10; HALLOWEEN15 automatic 15% expired 2 Nov | All of the above present; HALLOWEEN15 inactive; customer codes remain non-stackable |
+| Collections | No ORP collections (Shopify collections are empty/generic) | Existing Research peptides / Laboratory supplies unchanged |
+| Gift cards | Could not be read (`read_gift_cards` scope missing) | Not migrated |
+| URL redirects in Shopify | None | Storefront 301s for suffixed Shopify handles and Semaglutide → `/shop` |
+| Shipping | (Medusa calculated provider; Shopify zones not re-read) | UK Standard Tracked 24 £3.99 free from £12; Express £5.99 free from £20; international £15; no Norway/Russia/Belarus |
+
+Delta applied: 14 new ORP orders created, 26 existing orders replaced with updated fulfilment/tracking, 13 customers created, 12 updated, 7 promotions created, 20 updated.
+
+Cannot be migrated: customer passwords (customers must reset on first login), saved payment methods / Shopify payment tokens, gift card balances (scope denied), Shopify draft Semaglutide (intentionally excluded). Inventory is tracked in Shopify from a ~1,000,000 baseline and is not enabled as Medusa `manage_inventory` (would not produce meaningful stock-outs). Compliant in-vitro descriptions were kept; Shopify body copy was not copied over (health-claim risk).
+
+Cutover-day plan: re-run the same read-only fetch + `ORP_IMPORT_DIR=... ORP_IMPORT_SUPPRESS_EMAIL=1 npx medusa exec ./src/scripts/import-shopify-orp.ts` immediately before switching DNS. Do not delete Shopify.
