@@ -29,3 +29,11 @@ Branch: `cursor/medusa-migration-1e9d`. Medusa **2.22.1**. Not merged.
 ## Verdict
 
 **NOT READY** for production cutover. The staging stack runs. Live payments, VAT, inventory, customers, orders, and long-form research pages are still blocked.
+
+## Staging runtime (supervised) — 2026-11-04
+Services are kept up by `scripts/staging-watchdog.sh` (every 10s). It restarts anything whose port isn't listening, and also probes the reserved ngrok URL so a dead tunnel (ERR_NGROK_3200 / endpoint offline) is relaunched without starting a second ngrok:
+postgres :5432, redis :6379, backend `medusa start` :9000 (apps/backend/apps/backend), storefront `next start` :3000 (production build), `scripts/staging-proxy.mjs` :8080, ngrok → 8080 at https://cackle-defrost-stank.ngrok-free.dev.
+- Start: `bash scripts/staging-up.sh` (idempotent; also run from ~/.bashrc so it comes back after a box restart once any shell opens — no systemd/cron on the box)
+- Stop: `bash scripts/staging-down.sh` (stops watchdog + backend/storefront/proxy/ngrok; leaves postgres/redis)
+- Restart one service: kill it; watchdog restarts it within ~10s. After storefront code changes: `cd apps/storefront && npx next build`, then `fuser -k 3000/tcp`.
+- Logs: `watchdog.log`, `backend.log`, `storefront.log`, `staging-proxy.log`, `ngrok.log` in repo root.

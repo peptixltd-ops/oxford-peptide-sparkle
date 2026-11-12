@@ -35,6 +35,7 @@ export async function orderEmailData(container: MedusaContainer, orderId: string
       "shipping_address.*", "billing_address.phone", "customer.first_name", "customer.last_name", "customer.phone",
       "payment_collections.payment_sessions.provider_id", "payment_collections.payments.provider_id",
       "promotions.code",
+      "items.adjustments.code", "items.adjustments.amount", "items.adjustments.description",
     ],
     filters: { id: orderId },
   })
@@ -57,7 +58,13 @@ export async function orderEmailData(container: MedusaContainer, orderId: string
       subtotal: Number(o.item_subtotal ?? o.subtotal ?? 0),
       shipping_total: Number(o.shipping_total ?? 0),
       discount_total: Number(o.discount_total ?? 0),
-      discount_codes: (o.promotions || []).map((p: any) => p.code).filter(Boolean).join(", ") || undefined,
+      discount_codes: [
+        ...(o.promotions || []).map((p: any) => p.code),
+        ...(o.items || []).flatMap((i: any) => (i.adjustments || []).map((a: any) => a.code)),
+      ].filter((c: string) => c && String(c).toUpperCase() !== "PAYBYBANK5").filter((c: string, i: number, arr: string[]) => arr.indexOf(c) === i).join(", ") || undefined,
+      pay_by_bank: (o.promotions || []).some((p: any) => String(p.code || "").toUpperCase() === "PAYBYBANK5")
+        || (o.items || []).some((i: any) => (i.adjustments || []).some((a: any) => String(a.code || "").toUpperCase() === "PAYBYBANK5")),
+      pay_by_bank_amount: (o.items || []).reduce((s: number, i: any) => s + (i.adjustments || []).reduce((t: number, a: any) => t + (String(a.code || "").toUpperCase() === "PAYBYBANK5" ? Number(a.amount || 0) : 0), 0), 0),
       total: Number(o.total ?? 0),
       shipping_address: o.shipping_address || null,
       payment_provider: provider,

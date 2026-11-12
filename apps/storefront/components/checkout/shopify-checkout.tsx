@@ -10,6 +10,7 @@ import { track } from "@/lib/analytics";
 import { checkDiscount } from "@/lib/discount-code";
 import { PhoneField, isDialCountry, toE164 } from "@/components/checkout/phone-field";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
+import { PAY_BY_BANK_LABEL, payByBankDiscount, previewPayByBank, UK_BANKS } from "@/lib/pay-by-bank";
 
 /* Layout and copy follow the live Shopify checkout (checkout.oxfordresearchpeptides.com):
    centred logo bar, white form column, navy order-summary column. Payment is the
@@ -90,7 +91,7 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
       )}
       <dl className="sc-totals">
         <div><dt>Subtotal</dt><dd>{fmt(subtotal)}</dd></div>
-        {discounts.map((d) => <div key={d.label}><dt>{d.label}</dt><dd>−{fmt(d.amount)}</dd></div>)}
+        {discounts.map((d) => <div key={d.label} className={d.label === PAY_BY_BANK_LABEL ? "sc-bank-off" : undefined}><dt>{d.label}</dt><dd>−{fmt(d.amount)}</dd></div>)}
         <div><dt>{shippingLabel}</dt><dd>{shipping === null ? "Enter shipping address" : shipping === 0 ? "FREE" : fmt(shipping)}</dd></div>
         <div className="sc-total"><dt>Total</dt><dd><small>GBP</small> {fmt(total)}</dd></div>
       </dl>
@@ -126,12 +127,21 @@ export function PaymentBox({ card, setCard, choice, setChoice, opts }: { card: s
       <h2>Payment</h2>
       <p className="sc-muted">All transactions are secure and encrypted.</p>
       <div className="sc-pay">
+        {row("wallid", <>Pay by bank{!off("wallid") && <span className="sc-preferred">Preferred</span>}{!off("wallid") && <span className="sc-save-chip">Save 5%</span>}{off("wallid") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
+          LOGO("/payments/paybybank.svg", "Pay by bank", 80),
+          <>
+            <p className="sc-save5">Pay by bank and save 5%</p>
+            <p className="sc-banks-note">Works with all major UK banks</p>
+            <ul className="sc-banks">
+              {UK_BANKS.map((b) => (
+                <li key={b.slug}><img src={`/payments/banks/${b.slug}.svg`} alt={b.name} width={72} height={28} /></li>
+              ))}
+            </ul>
+            <p className="sc-muted">After clicking “Pay now”, you will be redirected to Wallid to approve the payment in your banking app.</p>
+          </>)}
         {row("niftipay", <>Card, Apple Pay or Google Pay{off("niftipay") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
           <>{LOGO("/payments/visa.svg", "Visa")}{LOGO("/payments/mastercard.svg", "Mastercard", 28)}{LOGO("/payments/applepay.svg", "Apple Pay")}</>,
           <p className="sc-muted">After clicking “Pay now”, you will be redirected to NiftiPay to complete your purchase securely.</p>)}
-        {row("wallid", <>Pay by bank{off("wallid") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
-          LOGO("/payments/paybybank.svg", "Pay by bank", 80),
-          <p className="sc-muted">After clicking “Pay now”, you will be redirected to Wallid to approve the payment in your banking app.</p>)}
         {row("sandbox", "Test card (staging only)", <>VISA · MC</>, <>
           <Field label="Card number"><input inputMode="numeric" autoComplete="off" placeholder="Card number" value={card} onChange={(e) => setCard(e.target.value)} required name="card" /></Field>
           <div className="sc-row">
@@ -148,7 +158,7 @@ export function PaymentBox({ card, setCard, choice, setChoice, opts }: { card: s
 /** Pick the first enabled real provider, else the sandbox. */
 function useChoice(opts: PayOpts | null): [PayChoice, (c: PayChoice) => void] {
   const [c, setC] = useState<PayChoice>("sandbox");
-  useEffect(() => { if (opts?.niftipay?.enabled) setC("niftipay"); else if (opts?.wallid?.enabled) setC("wallid"); }, [opts]);
+  useEffect(() => { if (opts?.wallid?.enabled) setC("wallid"); else if (opts?.niftipay?.enabled) setC("niftipay"); }, [opts]);
   return [c, setC];
 }
 
@@ -222,8 +232,15 @@ export function FullCheckout() {
   if (v.country === "NO") shipErr = "Shipping to Norway is not available.";
   const baseSummary = buildNiftiPaySummary(lines, hasAddress && shipping !== null ? shipping : 0);
   // A valid code replaces the automatic bac water offer (codes don't combine), same as the server.
-  const summary = codeQuote ? { ...baseSummary, discounts: [{ label: `Discount (${codeQuote.code})`, amount: codeQuote.discount }],
+  const priced = codeQuote ? { ...baseSummary, discounts: [{ label: `Discount (${codeQuote.code})`, amount: codeQuote.discount }],
     total: Math.round((Math.max(0, baseSummary.subtotal - codeQuote.discount) + baseSummary.shipping) * 100) / 100 } : baseSummary;
+  const otherOff = priced.discounts.reduce((sum, d) => sum + d.amount, 0);
+  const bankOff = choice === "wallid" ? payByBankDiscount(Math.max(0, priced.subtotal - otherOff)) : 0;
+  const summary = choice === "wallid" ? {
+    ...priced,
+    discounts: [...priced.discounts, { label: PAY_BY_BANK_LABEL, amount: bankOff }],
+    total: Math.round((Math.max(0, priced.subtotal - otherOff - bankOff) + priced.shipping) * 100) / 100,
+  } : priced;
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((cur) => ({ ...cur, [k]: e.target.value }));
 
   async function submit(e: FormEvent) {
@@ -345,10 +362,13 @@ export function PayStep({ cartId }: { cartId: string }) {
     try { localStorage.removeItem("orp_cart_v2"); } catch { /* ignore */ }
     router.push(`/checkout/success?order=${d.display_id || d.order_id}`);
   }
-  const summary = cart ? <OrderSummary items={items} subtotal={Number(cart.item_subtotal ?? cart.subtotal)} discounts={Number(cart.discount_total) ? [{ label: "Discount", amount: Number(cart.discount_total) }] : []}
-    shippingLabel={ship?.name || "Shipping"} shipping={Number(cart.shipping_total ?? ship?.amount ?? 0)} total={Number(cart.total)} /> : null;
+  const itemSub = Number(cart?.item_subtotal ?? cart?.subtotal ?? 0);
+  const shipAmt = Number(cart?.shipping_total ?? ship?.amount ?? 0);
+  const preview = cart ? previewPayByBank({ itemSubtotal: itemSub, discountTotal: Number(cart.discount_total) || 0, shipping: shipAmt, promotions: cart.promotions, wallidSelected: choice === "wallid" }) : null;
+  const summary = cart ? <OrderSummary items={items} subtotal={itemSub} discounts={preview!.discounts}
+    shippingLabel={ship?.name || "Shipping"} shipping={shipAmt} total={preview!.total} /> : null;
   return (
-    <CheckoutShell summary={summary} total={cart ? Number(cart.total) : undefined}>
+    <CheckoutShell summary={summary} total={preview ? preview.total : undefined}>
       <form onSubmit={submitPay}>
         <section className="sc-section">
           <div className="sc-review">

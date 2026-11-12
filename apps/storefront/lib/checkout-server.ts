@@ -1,5 +1,6 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { medusa, listProducts, quoteShipping, getRegionId } from "@/lib/medusa";
+import { PAY_BY_BANK_CODE } from "@/lib/pay-by-bank";
 
 export type CheckoutLineIn = { merchandiseId: string; quantity: number };
 export type CustomerIn = {
@@ -51,7 +52,7 @@ export async function prepareCart(input: { lines: CheckoutLineIn[]; customer: Cu
   };
   await medusa(`/store/carts/${cartId}`, { method: "POST", body: { email: input.customer.email, shipping_address: address, billing_address: address } });
   // Codes don't combine (same as live): only one is applied, the most recently entered (typed beats saved).
-  const all = (input.codes || []).filter(Boolean).map((c) => String(c).trim().toUpperCase());
+  const all = (input.codes || []).filter(Boolean).map((c) => String(c).trim().toUpperCase()).filter((c) => c !== PAY_BY_BANK_CODE);
   const codes = all.length ? [all[all.length - 1]] : [];
   if (codes.length) await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: codes } }).catch(() => undefined);
   const current = await medusa<{ cart: Cart }>(`/store/carts/${cartId}?fields=${CART_FIELDS}`);
@@ -101,7 +102,8 @@ export async function startPayment(cartId: string, choice: PaymentChoice, card: 
   if (choice === "sandbox" || !PROVIDERS[choice]) return { order: await completeCart(cartId, card) };
   const opts = await paymentOptions();
   if (!opts[choice]?.enabled) throw Object.assign(new Error("This payment method is not available on staging yet. Please use the test card."), { status: 409 });
-  const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string; phone?: string; country_code?: string } };
+  await applyPayByBankDiscount(cartId, choice === "wallid");
+  const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string; phone?: string; country_code?: string }; total?: number; discount_total?: number; item_subtotal?: number; promotions?: Array<{ code?: string }> };
   const a = cart.shipping_address || {};
   const collection = await medusa<{ payment_collection: { id: string } }>("/store/payment-collections", { method: "POST", body: { cart_id: cartId } });
   const returnUrl = `${origin}/checkout/return?cart=${encodeURIComponent(cartId)}`;
@@ -111,7 +113,12 @@ export async function startPayment(cartId: string, choice: PaymentChoice, card: 
   );
   const session = res.payment_collection.payment_sessions?.find((x) => x.provider_id === PROVIDERS[choice]);
   if (!session?.data?.redirect_url) throw new Error("Payment provider did not return a payment page.");
-  return { redirect_url: session.data.redirect_url };
+  return { redirect_url: session.data.redirect_url, cart_id: cartId, total: cart.total, discount_total: cart.discount_total, item_subtotal: cart.item_subtotal, promotions: (cart.promotions || []).map((p) => p.code).filter(Boolean) };
+}
+
+/** Adds or removes the computed Pay by bank 5% item adjustment so the amount sent to Wallid/NiftiPay matches the checkout summary. */
+async function applyPayByBankDiscount(cartId: string, enabled: boolean) {
+  await medusa(`/store/orp/pay-by-bank`, { method: "POST", body: { cart_id: cartId, enabled } });
 }
 
 /** Called from the return page: completes the cart once the provider reports the payment as paid. */
@@ -124,6 +131,7 @@ export async function finalizeCart(cartId: string) {
 /** Validates one discount code against a throwaway Medusa cart holding these lines. Throws with a customer-safe message. */
 export async function quoteDiscount(lines: CheckoutLineIn[], rawCode: string) {
   const code = String(rawCode || "").trim().toUpperCase();
+  if (code === PAY_BY_BANK_CODE) throw new Error("This saving is applied automatically when you choose Pay by bank.");
   if (!/^[A-Z0-9_-]{1,40}$/.test(code)) throw new Error("Enter a valid discount code.");
   const valid = (lines || []).filter((l) => l && l.merchandiseId && l.quantity > 0);
   if (!valid.length) throw new Error("Add something to your basket first.");

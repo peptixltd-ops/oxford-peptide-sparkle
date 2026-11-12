@@ -90,3 +90,14 @@
 .sc-dial-empty{padding:10px 12px;color:#707070;font-size:14px}
 .sc-field-error{color:#dd1d1d;font-size:13px;margin:6px 0 0}
 @media(max-width:749px){.sc-phone input,.sc-dial{font-size:16px}.sc-dial-pop{width:100%}}
+
+/* Pay by bank: Preferred badge, 5% saving, UK bank marks */
+.sc-preferred{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#131b3d;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;line-height:1.4}
+.sc-save-chip{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#c4a15a;color:#131b3d;font-size:10px;font-weight:700;letter-spacing:.04em;vertical-align:middle;line-height:1.4}
+.sc-save5{margin:0 0 10px;padding:10px 12px;border-radius:5px;background:#f7f1e4;color:#131b3d;font-weight:650;font-size:14px;border:1px solid #c4a15a}
+.sc-banks-note{margin:0 0 8px;font-size:13px;color:#707070}
+.sc-banks{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}
+.sc-banks li{flex:none}
+.sc-banks img{display:block;height:28px;width:auto;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.sc-pay-opt .sc-pay-head strong{display:flex;align-items:center;flex-wrap:wrap;gap:2px 0}
+.sc-bank-off dt,.sc-bank-off dd{color:#c4a15a;font-weight:600}

@@ -257,12 +257,37 @@ ${button("Accept invite", d.invite_url)}`,
   },
 }
 
+function discountRows(d: D) {
+  const total = Number(d.discount_total) || 0
+  if (!(total > 0) && !d.pay_by_bank) return ""
+  if (!d.pay_by_bank) {
+    return row(`Discount${d.discount_codes ? ` (${esc(d.discount_codes)})` : ""}`, `−${money(total, d.currency)}`)
+  }
+  let bank = Number.isFinite(Number(d.pay_by_bank_amount)) ? Math.round(Number(d.pay_by_bank_amount) * 100) : -1
+  let other = bank >= 0 ? Math.max(0, Math.round(total * 100) - bank) : -1
+  if (bank < 0) {
+    const subPence = Math.round(Number(d.subtotal || 0) * 100)
+    const discPence = Math.round(total * 100)
+    other = discPence
+    bank = 0
+    for (let o = 0; o <= Math.max(0, discPence); o++) {
+      const rem = Math.max(0, subPence - o)
+      const b = rem <= 0 ? 0 : Math.round(rem * 0.05)
+      if (o + b === discPence) { other = o; bank = b; break }
+    }
+  }
+  const lines = []
+  if (other > 0) lines.push(row(`Discount${d.discount_codes ? ` (${esc(d.discount_codes)})` : ""}`, `−${money(other / 100, d.currency)}`))
+  lines.push(row("Pay by bank discount", `−${money(Math.max(0, bank) / 100, d.currency)}`))
+  return lines.join("")
+}
+
 function totals(d: D) {
   const row = (l: string, v: string, bold = false) =>
     `<tr><td style="padding:3px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${B.colors.ink}${bold ? ";font-weight:bold" : ""}">${l}</td><td align="right" style="padding:3px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${B.colors.ink}${bold ? ";font-weight:bold" : ""}">${v}</td></tr>`
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;border-top:1px solid ${B.colors.rule};padding-top:8px">
 ${row("Subtotal", money(d.subtotal, d.currency))}
-${Number(d.discount_total) ? row(`Discount${d.discount_codes ? ` (${esc(d.discount_codes)})` : ""}`, `−${money(d.discount_total, d.currency)}`) : ""}
+${discountRows(d)}
 ${row("Shipping", Number(d.shipping_total) ? money(d.shipping_total, d.currency) : "Free")}
 ${row("Total", money(d.total, d.currency), true)}</table>`
 }
