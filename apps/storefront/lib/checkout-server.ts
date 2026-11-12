@@ -94,14 +94,14 @@ const PROVIDERS: Record<PaymentChoice, string> = { sandbox: "pp_sandbox_sandbox"
 
 export async function paymentOptions() {
   try { return await medusa<Record<string, { provider_id: string; enabled: boolean; mode: string }>>("/store/payment-options"); }
-  catch { return { sandbox: { provider_id: PROVIDERS.sandbox, enabled: true, mode: "sandbox" }, niftipay: { provider_id: PROVIDERS.niftipay, enabled: false, mode: "sandbox" }, wallid: { provider_id: PROVIDERS.wallid, enabled: false, mode: "sandbox" } }; }
+  catch { return { sandbox: { provider_id: PROVIDERS.sandbox, enabled: false, mode: "sandbox" }, niftipay: { provider_id: PROVIDERS.niftipay, enabled: false, mode: "sandbox" }, wallid: { provider_id: PROVIDERS.wallid, enabled: false, mode: "sandbox" } }; }
 }
 
-/** Starts payment. Sandbox completes immediately; NiftiPay / Wallid return a hosted-page redirect. */
+/** Starts payment. NiftiPay / Wallid return a hosted-page redirect. The sandbox test card is not offered. */
 export async function startPayment(cartId: string, choice: PaymentChoice, card: string, origin: string) {
-  if (choice === "sandbox" || !PROVIDERS[choice]) return { order: await completeCart(cartId, card) };
+  if (choice === "sandbox" || !PROVIDERS[choice]) throw Object.assign(new Error("This payment method is not available."), { status: 409 });
   const opts = await paymentOptions();
-  if (!opts[choice]?.enabled) throw Object.assign(new Error("This payment method is not available on staging yet. Please use the test card."), { status: 409 });
+  if (!opts[choice]?.enabled) throw Object.assign(new Error("This payment method is not available."), { status: 409 });
   await applyPayByBankDiscount(cartId, choice === "wallid");
   const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string; phone?: string; country_code?: string }; total?: number; discount_total?: number; item_subtotal?: number; promotions?: Array<{ code?: string }> };
   const a = cart.shipping_address || {};

@@ -1,0 +1,11 @@
+# Bank logo sources (official marks, stored locally for the Medusa checkout)
+- natwest.svg — https://commons.wikimedia.org/wiki/File:NatWest_wordmark.svg
+- monzo.svg — https://commons.wikimedia.org/wiki/File:Monzo_2022_logo.svg
+- barclays.svg — https://commons.wikimedia.org/wiki/File:Barclays-Logo.svg
+- hsbc.svg — https://commons.wikimedia.org/wiki/File:HSBC_logo_(2018).svg
+- lloyds.svg — https://en.wikipedia.org/wiki/File:LloydsBankLogo.svg
+- santander.svg — https://commons.wikimedia.org/wiki/File:Banco_Santander_Logotipo.svg
+- nationwide.svg — https://en.wikipedia.org/wiki/File:Nationwide_Building_Society_logo_2023.svg
+- halifax.svg — https://en.wikipedia.org/wiki/File:Halifax_logo.svg
+- revolut.svg — https://commons.wikimedia.org/wiki/File:Revolut_logo.svg
+- starling.svg — https://commons.wikimedia.org/wiki/File:Starling_Bank_Logo_(Horizontal).svg

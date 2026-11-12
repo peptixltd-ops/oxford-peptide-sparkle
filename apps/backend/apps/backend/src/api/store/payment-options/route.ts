@@ -6,6 +6,6 @@ export async function GET(_req: MedusaRequest, res: MedusaResponse) {
   res.json({
     niftipay: { provider_id: "pp_niftipay_niftipay", enabled: Boolean(process.env.NIFTIPAY_API_KEY && process.env.NIFTIPAY_INTEGRATION_ID && testMode(process.env.NIFTIPAY_MODE)), mode: process.env.NIFTIPAY_MODE || "sandbox" },
     wallid: { provider_id: "pp_wallid_wallid", enabled: Boolean(process.env.WALLID_KEY_ID && process.env.WALLID_KEY_SECRET && testMode(process.env.WALLID_MODE)), mode: process.env.WALLID_MODE || "sandbox" },
-    sandbox: { provider_id: "pp_sandbox_sandbox", enabled: true, mode: "sandbox" },
+    sandbox: { provider_id: "pp_sandbox_sandbox", enabled: false, mode: "sandbox" },
   })
 }

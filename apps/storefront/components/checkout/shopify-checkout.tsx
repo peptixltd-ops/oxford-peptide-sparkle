@@ -110,8 +110,8 @@ export function usePaymentOptions() {
 
 const LOGO = (src: string, alt: string, w = 34) => <img src={src} alt={alt} width={w} height={20} style={{ height: 20, width: w, objectFit: "contain" }} />;
 
-/** Payment section: NiftiPay (card / Apple Pay / Google Pay), Wallid (Pay by bank), sandbox test card. */
-export function PaymentBox({ card, setCard, choice, setChoice, opts }: { card: string; setCard: (v: string) => void; choice: PayChoice; setChoice: (c: PayChoice) => void; opts: PayOpts | null }) {
+/** Payment section: Wallid (Pay by bank, default) and NiftiPay (card / Apple Pay / Google Pay). */
+export function PaymentBox({ choice, setChoice, opts }: { choice: PayChoice; setChoice: (c: PayChoice) => void; opts: PayOpts | null }) {
   const off = (k: string) => !opts?.[k]?.enabled;
   const row = (k: PayChoice, title: ReactNode, logos: ReactNode, body: ReactNode) => (
     <div className={`sc-pay-opt ${choice === k ? "sc-pay-opt-on" : ""} ${off(k) ? "sc-pay-opt-off" : ""}`}>
@@ -142,14 +142,6 @@ export function PaymentBox({ card, setCard, choice, setChoice, opts }: { card: s
         {row("niftipay", <>Card, Apple Pay or Google Pay{off("niftipay") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
           <>{LOGO("/payments/visa.svg", "Visa")}{LOGO("/payments/mastercard.svg", "Mastercard", 28)}{LOGO("/payments/applepay.svg", "Apple Pay")}</>,
           <p className="sc-muted">After clicking “Pay now”, you will be redirected to NiftiPay to complete your purchase securely.</p>)}
-        {row("sandbox", "Test card (staging only)", <>VISA · MC</>, <>
-          <Field label="Card number"><input inputMode="numeric" autoComplete="off" placeholder="Card number" value={card} onChange={(e) => setCard(e.target.value)} required name="card" /></Field>
-          <div className="sc-row">
-            <Field label="Expiration date (MM / YY)"><input placeholder="Expiration date (MM / YY)" name="exp" required defaultValue="12 / 30" /></Field>
-            <Field label="Security code"><input placeholder="Security code" name="cvc" required defaultValue="123" /></Field>
-          </div>
-          <p className="sc-muted">Staging test payments only. Use 4242 4242 4242 4242. Nothing is charged.</p>
-        </>)}
       </div>
     </section>
   );
@@ -157,7 +149,7 @@ export function PaymentBox({ card, setCard, choice, setChoice, opts }: { card: s
 
 /** Pick the first enabled real provider, else the sandbox. */
 function useChoice(opts: PayOpts | null): [PayChoice, (c: PayChoice) => void] {
-  const [c, setC] = useState<PayChoice>("sandbox");
+  const [c, setC] = useState<PayChoice>("wallid");
   useEffect(() => { if (opts?.wallid?.enabled) setC("wallid"); else if (opts?.niftipay?.enabled) setC("niftipay"); }, [opts]);
   return [c, setC];
 }
@@ -323,7 +315,7 @@ export function FullCheckout() {
               </div>
             )}
         </section>
-        <PaymentBox card={card} setCard={setCard} choice={choice} setChoice={setChoice} opts={payOpts} />
+        <PaymentBox choice={choice} setChoice={setChoice} opts={payOpts} />
         <section className="sc-section">
           <h3>Billing address</h3>
           <div className="sc-options">
@@ -377,7 +369,7 @@ export function PayStep({ cartId }: { cartId: string }) {
             <div><span>Shipping</span><p>{ship ? `${ship.name} · ${Number(ship.amount) === 0 ? "FREE" : fmt(Number(ship.amount))}` : ""}</p></div>
           </div>
         </section>
-        <PaymentBox card={card} setCard={setCard} choice={choice} setChoice={setChoice} opts={payOpts} />
+        <PaymentBox choice={choice} setChoice={setChoice} opts={payOpts} />
         {error && <p role="alert" className="sc-error">{error}</p>}
         <button type="submit" className="sc-pay-now" disabled={pending || !cart}>{pending ? "Processing…" : "Pay now"}</button>
       </form>
