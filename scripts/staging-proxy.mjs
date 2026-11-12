@@ -1,5 +1,5 @@
 // Staging-only front door for the single ngrok tunnel.
-// /app, /admin, /auth -> Medusa backend (admin dashboard + admin API); everything else -> Next storefront.
+// /app, /admin, /auth, /hooks, /store -> Medusa backend; everything else -> Next storefront.
 // Run: node scripts/staging-proxy.mjs  (PORT=8080 BACKEND=127.0.0.1:9000 STOREFRONT=127.0.0.1:3000), then `ngrok http 8080`.
 import http from "node:http";
 import net from "node:net";
@@ -8,7 +8,7 @@ const PORT = Number(process.env.PORT || 8080);
 const split = (s) => { const [h, p] = s.split(":"); return { host: h, port: Number(p) }; };
 const BACKEND = split(process.env.BACKEND || "127.0.0.1:9000");
 const STOREFRONT = split(process.env.STOREFRONT || "127.0.0.1:3000");
-const toBackend = (url = "/") => /^\/(app|admin|auth)(\/|\?|$)/.test(url);
+const toBackend = (url = "/") => /^\/(app|admin|auth|store|hooks)(\/|\?|$)/.test(url);
 
 const server = http.createServer((req, res) => {
   const t = toBackend(req.url) ? BACKEND : STOREFRONT;

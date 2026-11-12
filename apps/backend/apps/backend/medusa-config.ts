@@ -64,15 +64,16 @@ module.exports = defineConfig({
             },
           },
           {
-            // Wallid Pay by Bank. Env only; staging refuses live mode.
+            // Wallid Pay by Bank (official Payment Gateway API). Env only.
+            // Live mode requires ALLOW_LIVE_PAYMENTS=true, same as NiftiPay.
             resolve: "./src/modules/wallid-payment",
             id: "wallid",
             options: {
-              terminalId: process.env.WALLID_TERMINAL_ID,
-              terminalSecret: process.env.WALLID_TERMINAL_SECRET,
+              keyId: process.env.WALLID_KEY_ID,
+              keySecret: process.env.WALLID_KEY_SECRET,
+              webhookSecret: process.env.WALLID_WEBHOOK_SECRET,
               apiBaseUrl: process.env.WALLID_API_BASE_URL,
-              payBaseUrl: process.env.WALLID_PAY_BASE_URL,
-              paymentType: process.env.WALLID_PAYMENT_TYPE,
+              storefrontUrl: process.env.STOREFRONT_URL,
               mode: process.env.WALLID_MODE || "sandbox",
             },
           },
