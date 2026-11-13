@@ -19,9 +19,14 @@
  * Writes go through module services, not cart/order workflows, so no
  * order.placed event fires and no notification is sent. Records are keyed by
  * metadata.shopify_id; re-runs update instead of duplicating.
+ *
+ * This script must not delete or overwrite preview catalogue additions
+ * or locked prices in data/preview-catalogue-locks.json (GLOW and manual
+ * size/price changes). Locked prices are re-applied at the end of a run.
  */
 import { readFileSync } from "node:fs"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { applyPreviewCatalogueLocks } from "./preview-catalogue-locks"
 
 const ORP = "Oxford Research Peptides"
 const DIR = process.env.ORP_IMPORT_DIR || "/workspace/orp/import"
@@ -300,4 +305,9 @@ export default async function importShopifyOrp({ container }: any) {
     await upsert(codeStr, d, n.id, d.asyncUsageCount ?? null)
   }
   logger.info(`[orp-import] promotions created=${pNew} updated=${pUp}`)
+
+  // Re-apply manual preview prices so a Shopify re-import cannot overwrite them,
+  // and so locked SKUs (GLOW and new sizes) are never left at a catalogue price.
+  await applyPreviewCatalogueLocks(container)
 }
+

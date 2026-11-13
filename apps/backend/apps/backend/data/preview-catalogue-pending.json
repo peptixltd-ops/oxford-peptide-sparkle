@@ -1,0 +1,9 @@
+{
+  "pending_user_prices": [],
+  "skipped": [
+    {
+      "product": "CJC-1295 No DAC / Ipamorelin 20mg",
+      "reason": "Explicitly excluded from this batch."
+    }
+  ]
+}

@@ -148,8 +148,15 @@
           "sku": "ORP-GHK-CU-50MG",
           "title": "50mg",
           "option_value": "50mg",
-          "price": 16,
+          "price": 21,
           "shopify_available": true
+        },
+        {
+          "sku": "ORP-GHK-CU-100MG",
+          "title": "100mg",
+          "option_value": "100mg",
+          "price": 35,
+          "shopify_available": false
         }
       ]
     },
@@ -227,8 +234,15 @@
           "sku": "ORP-NAD-500MG",
           "title": "500mg",
           "option_value": "500mg",
-          "price": 54,
+          "price": 60,
           "shopify_available": true
+        },
+        {
+          "sku": "ORP-NAD-1000MG",
+          "title": "1000mg",
+          "option_value": "1000mg",
+          "price": 99,
+          "shopify_available": false
         }
       ]
     },
@@ -248,8 +262,15 @@
           "sku": "ORP-BPC-TB500-MIX-20MG",
           "title": "20mg blend",
           "option_value": "20mg blend",
-          "price": 36,
+          "price": 60,
           "shopify_available": true
+        },
+        {
+          "sku": "ORP-BPC-TB500-MIX-10MG",
+          "title": "10mg blend",
+          "option_value": "10mg blend",
+          "price": 45,
+          "shopify_available": false
         }
       ]
     },
@@ -311,8 +332,15 @@
           "sku": "ORP-TESAMORELIN-10MG",
           "title": "10mg",
           "option_value": "10mg",
-          "price": 63,
+          "price": 68,
           "shopify_available": true
+        },
+        {
+          "sku": "ORP-TESAMORELIN-20MG",
+          "title": "20mg",
+          "option_value": "20mg",
+          "price": 98,
+          "shopify_available": false
         }
       ]
     },
@@ -334,6 +362,24 @@
           "option_value": "80mg blend",
           "price": 50,
           "shopify_available": true
+        }
+      ]
+    },
+    {
+      "handle": "glow",
+      "title": "GLOW",
+      "shopify_title": "GLOW",
+      "vendor": "Oxford Research Peptides",
+      "description": "Multi-peptide research blend (GHK-Cu, BPC-157, TB-500). Lyophilised powder for in-vitro laboratory research only.",
+      "purity": ">99% Purity",
+      "image": "/products/glow.webp",
+      "variants": [
+        {
+          "sku": "ORP-GLOW-50MG",
+          "title": "50mg",
+          "option_value": "50mg",
+          "price": 100,
+          "shopify_available": false
         }
       ]
     },
@@ -376,6 +422,13 @@
           "option_value": "1mg",
           "price": 68,
           "shopify_available": true
+        },
+        {
+          "sku": "ORP-IGF-LR3-0.1MG",
+          "title": "0.1mg",
+          "option_value": "0.1mg",
+          "price": 25,
+          "shopify_available": false
         }
       ]
     },
@@ -432,7 +485,7 @@
           "sku": "ORP-SS31-10MG",
           "title": "10mg",
           "option_value": "10mg",
-          "price": 44,
+          "price": 55,
           "shopify_available": true
         }
       ]

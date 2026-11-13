@@ -20,6 +20,8 @@ const vialTesamorelinAsset = { url: "/products/tesamorelin.webp" };
 const vialTesamorelin = vialTesamorelinAsset.url;
 const vialKlowAsset = { url: "/products/klow.webp" };
 const vialKlow = vialKlowAsset.url;
+const vialGlowAsset = { url: "/products/glow.webp" };
+const vialGlow = vialGlowAsset.url;
 const vialTb500Asset = { url: "/products/tb-500.webp" };
 const vialTb500 = vialTb500Asset.url;
 const vialIgfLr3Asset = { url: "/products/igf-lr3.webp" };
@@ -133,7 +135,7 @@ export const products: Product[] = [
     img: vialGhkcu,
     accent: "#1f6b6b",
     description: "Copper tripeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("50mg", 16)],
+    variants: [v("50mg", 21), v("100mg", 35)],
   },
   {
     slug: "mots-c",
@@ -160,7 +162,7 @@ export const products: Product[] = [
     img: vialNad,
     accent: "#7a1f2b",
     description: "Nicotinamide adenine dinucleotide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("500mg", 54)],
+    variants: [v("500mg", 60), v("1000mg", 99)],
   },
   {
     slug: "bpc-tb500",
@@ -169,7 +171,7 @@ export const products: Product[] = [
     img: vialBpcTb500,
     accent: "#5a3a8a",
     description: "Combined BPC-157 and TB-500 reference standard blend. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("20mg-blend", 60, "20mg blend")],
+    variants: [v("10mg-blend", 45, "10mg blend"), v("20mg-blend", 60, "20mg blend")],
   },
   {
     slug: "ipamorelin",
@@ -196,7 +198,7 @@ export const products: Product[] = [
     img: vialTesamorelin,
     accent: "#a37423",
     description: "GHRH analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 63)],
+    variants: [v("10mg", 68), v("20mg", 98)],
   },
   {
     slug: "klow",
@@ -206,6 +208,15 @@ export const products: Product[] = [
     accent: "#7a1f2b",
     description: "Multi-peptide research blend (KPV, LL-37, GHK-Cu, TB-500). Lyophilised powder for in-vitro laboratory research only.",
     variants: [v("80mg-blend", 50, "80mg blend")],
+  },
+  {
+    slug: "glow",
+    name: "GLOW",
+    purity: ">99% Purity",
+    img: vialGlow,
+    accent: "#1f6b6b",
+    description: "Multi-peptide research blend (GHK-Cu, BPC-157, TB-500). Lyophilised powder for in-vitro laboratory research only.",
+    variants: [v("50mg", 100)],
   },
   {
     slug: "tb-500",
@@ -223,7 +234,7 @@ export const products: Product[] = [
     img: vialIgfLr3,
     accent: "#a37423",
     description: "Long Arg3 IGF-1 analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("1mg", 68)],
+    variants: [v("0.1mg", 25), v("1mg", 68)],
   },
   {
     slug: "cagrilintide",
@@ -241,7 +252,7 @@ export const products: Product[] = [
     img: vialSs31,
     accent: "#7a1f2b",
     description: "Mitochondria-targeted tetrapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("50mg", 108)],
+    variants: [v("10mg", 55), v("50mg", 108)],
   },
   {
     slug: "pt-141",
