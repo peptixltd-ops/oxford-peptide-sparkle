@@ -23,10 +23,10 @@ import { Button } from "@/components/ui/button";
 import { BacWaterUpsell } from "@/components/bac-water-upsell";
 
 import { Trash2, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { seo } from "@/lib/seo";
-import { trackViewCart, trackBeginCheckout } from "@/lib/tracking";
+import { trackViewCart } from "@/lib/tracking";
 
 export const Route = createFileRoute("/cart")({
   head: () =>
@@ -96,13 +96,15 @@ function CartPage() {
   };
 
 
+  // Cart contents load from localStorage after mount, so fire once as soon as the cart has lines.
+  const viewCartSent = useRef(false);
   useEffect(() => {
-    if (lines.length > 0) {
+    if (lines.length > 0 && !viewCartSent.current) {
+      viewCartSent.current = true;
       trackViewCart(lines.map(l => ({ product: l.product, variant: l.variant, quantity: l.item.qty })));
     }
-    // Fire once on mount for the current cart snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lines.length]);
 
   return (
     <div className="min-h-screen bg-bone text-navy-deep">
@@ -177,7 +179,6 @@ function CartPage() {
                     <div className="min-w-0">
                 <Button
                   onClick={async () => {
-                    trackBeginCheckout(lines.map(l => ({ product: l.product, variant: l.variant, quantity: l.item.qty })));
                     const tab = openCheckoutTab();
                     setLoading(true);
                     try {

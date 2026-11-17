@@ -4,7 +4,8 @@
 // server container triggers configured in bhs.oxfordresearchpeptides.com.
 // Each push includes a unique `event_id` for Meta browser/server dedup.
 
-import type { Product, Variant } from "./products";
+import { getProduct, getVariant, type Product, type Variant } from "./products";
+import type { CheckoutLine } from "./shopify";
 import { tiktokTrack, type TikTokContent } from "@/lib/tiktok";
 
 type Item = {
@@ -152,4 +153,109 @@ export function trackBeginCheckout(lines: CartLine[]) {
       items: linesToItems(lines),
     },
   });
+}
+
+// ---- Checkout-funnel events -------------------------------------------------
+
+/** Resolve `${slug}::${variantId}` checkout lines to the catalogue (same ids as the cart events). */
+function checkoutLinesToCartLines(lines: CheckoutLine[]): CartLine[] {
+  return lines.flatMap((line) => {
+    const [slug, variantId] = String(line.merchandiseId || "").split("::");
+    const product = getProduct(slug);
+    if (!product) return [];
+    return [{ product, variant: getVariant(product, variantId), quantity: line.quantity }];
+  });
+}
+
+/** begin_checkout from the one-page checkout / card path (lines as handed to checkout). */
+export function trackBeginCheckoutLines(lines: CheckoutLine[]) {
+  const cartLines = checkoutLinesToCartLines(lines);
+  if (cartLines.length) trackBeginCheckout(cartLines);
+}
+
+type StepExtras = { total?: number; shippingTier?: string; paymentType?: string; coupon?: string };
+
+function stepPayload(event: string, lines: CheckoutLine[], x: StepExtras) {
+  const cartLines = checkoutLinesToCartLines(lines);
+  if (!cartLines.length) return;
+  const ecommerce: Record<string, unknown> = {
+    currency: CURRENCY,
+    value: x.total ?? linesValue(cartLines),
+    items: linesToItems(cartLines),
+  };
+  if (x.coupon) ecommerce.coupon = x.coupon;
+  if (x.shippingTier) ecommerce.shipping_tier = x.shippingTier;
+  if (x.paymentType) ecommerce.payment_type = x.paymentType;
+  push({ event, event_id: eventId(event.replace(/_stape$/, "")), ecommerce });
+}
+
+export function trackAddShippingInfo(lines: CheckoutLine[], x: StepExtras = {}) {
+  stepPayload("add_shipping_info_stape", lines, x);
+}
+
+export function trackAddPaymentInfo(lines: CheckoutLine[], x: StepExtras = {}) {
+  stepPayload("add_payment_info_stape", lines, x);
+}
+
+// ---- Purchase ---------------------------------------------------------------
+
+/** Built server-side from the completed cart (see lib/purchase-payload.ts). */
+export type PurchasePayload = {
+  order_id: string;
+  display_id?: number | string | null;
+  order_number?: string | null;
+  currency: string;
+  value: number;
+  tax: number;
+  shipping: number;
+  coupon?: string;
+  items: Item[];
+  user_data: {
+    email?: string;
+    phone?: string;
+    address: { first_name?: string; last_name?: string; city?: string; state?: string; postal_code?: string; country?: string };
+  };
+};
+
+export const PURCHASE_HANDOFF_KEY = "orp_purchase_payload_v1";
+const PURCHASE_SEEN_KEY = "orp_purchase_tracked_v1";
+
+/** Return page stores the payload so the confirmation page can fire the purchase once. */
+export function stashPurchase(payload: PurchasePayload | null | undefined) {
+  if (!payload) return;
+  try { sessionStorage.setItem(PURCHASE_HANDOFF_KEY, JSON.stringify(payload)); } catch { /* storage unavailable */ }
+}
+
+/**
+ * Fire purchase_stape once per order. Guarded against refreshes / back-forward
+ * by consuming the handoff and remembering the transaction id.
+ */
+export function trackPurchaseFromHandoff(orderRef: string | null | undefined, orderNumber: string | null | undefined) {
+  if (typeof window === "undefined") return false;
+  let payload: PurchasePayload | null = null;
+  try { payload = JSON.parse(sessionStorage.getItem(PURCHASE_HANDOFF_KEY) || "null"); } catch { /* ignore */ }
+  if (!payload) return false;
+  const number = payload.order_number || orderNumber || String(payload.display_id || orderRef || payload.order_id);
+  const displayId = String(number).replace(/^#/, "");
+  let seen: string[] = [];
+  try { seen = JSON.parse(localStorage.getItem(PURCHASE_SEEN_KEY) || "[]"); } catch { /* ignore */ }
+  try { sessionStorage.removeItem(PURCHASE_HANDOFF_KEY); } catch { /* ignore */ }
+  if (seen.includes(number)) return false;
+  try { localStorage.setItem(PURCHASE_SEEN_KEY, JSON.stringify([...seen, number].slice(-50))); } catch { /* ignore */ }
+  const ecommerce: Record<string, unknown> = {
+    transaction_id: number,
+    currency: payload.currency || CURRENCY,
+    value: payload.value,
+    tax: payload.tax,
+    shipping: payload.shipping,
+    items: payload.items,
+  };
+  if (payload.coupon) ecommerce.coupon = payload.coupon;
+  push({
+    event: "purchase_stape",
+    event_id: `${displayId}_purchase`,
+    ecommerce,
+    user_data: payload.user_data,
+  });
+  return true;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@/components/checkout/checkout.css";
 import { medusa } from "@/lib/medusa";
+import { PurchaseTracker } from "./purchase-tracker";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
     <div className="sc-root">
       <header className="sc-header"><a href="/"><img src="/brand/oxford-logo.webp" alt="Oxford Research Peptides" className="sc-logo" /></a></header>
       <main id="main-content" className="sc-thanks">
+        <PurchaseTracker orderRef={order} orderNumber={number} />
         <p className="sc-muted">Order {number || "pending"}</p>
         <h1>Thank you!</h1>
         <section className="sc-section sc-box">

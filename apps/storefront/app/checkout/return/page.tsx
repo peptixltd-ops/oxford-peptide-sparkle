@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import "@/components/checkout/checkout.css";
+import { stashPurchase } from "@/lib/tracking";
 
 function ReturnInner() {
   const cart = useSearchParams().get("cart") || "";
@@ -14,6 +15,7 @@ function ReturnInner() {
       const r = await fetch("/api/checkout/finalize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: cart }) });
       if (r.status === 200) {
         const d = await r.json();
+        stashPurchase(d.tracking);
         try { localStorage.removeItem("orp_cart_v2"); sessionStorage.removeItem("orp_checkout_lines"); } catch { /* ignore */ }
         router.replace(`/checkout/success?order=${d.display_id || d.order_id}`); return;
       }

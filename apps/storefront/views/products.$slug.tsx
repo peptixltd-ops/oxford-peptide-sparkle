@@ -17,7 +17,7 @@ import { useParams } from "next/navigation";
 import { setBottomLayerHeight, stickyBarVisible, useOverlayOpen } from "@/lib/overlays";
 import { toast } from "sonner";
 import { ClipboardCheck, FlaskConical, Truck, ShieldCheck, Loader2 } from "lucide-react";
-import { trackViewItem, trackBeginCheckout } from "@/lib/tracking";
+import { trackViewItem } from "@/lib/tracking";
 import { startNiftiPayCheckout } from "@/lib/niftipay-client";
 
 export const Route = createFileRoute("/products/$slug")({
@@ -150,7 +150,6 @@ function ProductPage() {
 
   /** Buy Now bypasses the cart, so offer the bac water upsell first. */
   const buyNow = () => {
-    trackBeginCheckout([{ product, variant, quantity: qty }]);
     if (showBacOffer) { setOfferOpen(true); return; }
     void goToCheckout(null);
   };

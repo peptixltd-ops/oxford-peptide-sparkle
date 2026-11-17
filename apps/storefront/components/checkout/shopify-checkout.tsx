@@ -6,7 +6,7 @@ import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
 import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
 import { CHECKOUT_LINES_KEY, type CheckoutLine } from "@/lib/shopify";
-import { track } from "@/lib/analytics";
+import { trackBeginCheckoutLines, trackAddShippingInfo, trackAddPaymentInfo } from "@/lib/tracking";
 import { checkDiscount } from "@/lib/discount-code";
 import { PhoneField, isDialCountry, toE164 } from "@/components/checkout/phone-field";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
@@ -207,6 +207,7 @@ export function FullCheckout() {
   useEffect(() => {
     const r = readCheckoutLines();
     setLines(r.lines); setCodes(r.codes); setReady(true);
+    if (r.lines.length) trackBeginCheckoutLines(r.lines);
     try {
       const saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || "null");
       if (saved) {
@@ -240,7 +241,9 @@ export function FullCheckout() {
     e.preventDefault();
     if (!phoneE164) { setPhoneTouched(true); setError("Please enter a valid phone number."); return; }
     setError(""); setPending(true);
-    track("begin_checkout", { currency: "GBP", value: summary.subtotal });
+    const stepExtras = { total: summary.total, shippingTier: v.country === "GB" ? (method === "express" ? "UK Express" : "UK Standard") : "International", paymentType: choice === "wallid" ? "pay_by_bank" : "card", coupon: codeQuote?.code };
+    trackAddShippingInfo(lines, stepExtras);
+    trackAddPaymentInfo(lines, stepExtras);
     try {
       const customer = { first_name: v.first, last_name: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, phone: phoneE164, address1: v.address1, address2: v.address2, city: v.city, postcode: v.postcode, country: v.country };
       const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(codeQuote ? [codeQuote.code] : [])] }) });
@@ -249,7 +252,6 @@ export function FullCheckout() {
       const d = await pay(p.cart_id, choice, card);
       if (d.redirect_url) { window.location.href = d.redirect_url; return; }
       try { localStorage.removeItem("orp_cart_v2"); sessionStorage.removeItem(CHECKOUT_LINES_KEY); } catch { /* ignore */ }
-      track("purchase", { currency: "GBP", transaction_id: d.order_id, value: summary.total });
       router.push(`/checkout/success?order=${d.display_id || d.order_id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed"); setPending(false);
@@ -332,6 +334,11 @@ export function FullCheckout() {
   );
 }
 
+/** Medusa cart items -> checkout line ids (`handle::size`) for tracking. */
+function cartToLines(cart: { items?: Array<{ product_handle?: string; variant_title?: string; quantity: number }> }) {
+  return (cart.items || []).map((i) => ({ merchandiseId: `${i.product_handle}::${i.variant_title}`, quantity: i.quantity }));
+}
+
 /** Card path after the delivery-details modal: review + test payment, like the live NiftiPay pay screen. */
 export function PayStep({ cartId }: { cartId: string }) {
   const router = useRouter();
@@ -349,6 +356,7 @@ export function PayStep({ cartId }: { cartId: string }) {
   const a = cart?.shipping_address || {};
   async function submitPay(e: FormEvent) {
     e.preventDefault(); setPending(true); setError("");
+    if (cart) trackAddPaymentInfo(cartToLines(cart), { total: Number(cart.total), shippingTier: ship?.name, paymentType: choice === "wallid" ? "pay_by_bank" : "card" });
     let d;
     try { d = await pay(cartId, choice, card); } catch (err) { setError(err instanceof Error ? err.message : "Payment failed."); setPending(false); return; }
     if (d.redirect_url) { window.location.href = d.redirect_url; return; }
