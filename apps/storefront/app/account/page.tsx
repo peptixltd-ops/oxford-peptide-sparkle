@@ -16,12 +16,12 @@ export default function AccountPage() {
     const data = await response.json();
     if (!response.ok) { setMessage(data.error || "Request failed"); return; }
     if (data.token) localStorage.setItem("orp_customer_token", data.token);
-    setMessage(mode === "reset" ? data.message : "Signed in. Migrated customers use the reset form to set a password; the message stays in test mode.");
+    setMessage(mode === "reset" ? data.message : "Signed in.");
   }
   return (
     <main id="main-content" className="container-x" style={{ padding: "2.5rem 0 4rem", maxWidth: 560 }}>
       <h1 style={{ fontSize: 52 }}>Account</h1>
-      <p>Create an account, sign in, or request a password reset. Migrated customers are created without a password and activate through this reset. Messages are captured locally and are not emailed.</p>
+      <p>Create an account, sign in, or request a password reset. Migrated customers are created without a password and activate through this reset. We will email a secure link to set or reset your password.</p>
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         {(["login", "register", "reset"] as const).map((item) => <button key={item} className={mode === item ? "btn" : "btn secondary"} type="button" onClick={() => setMode(item)}>{item.toUpperCase()}</button>)}
       </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import NextLink from "next/link";
-import { usePathname, useRouter as useNextRouter, useSearchParams } from "next/navigation";
-import { createContext, createElement, Suspense, useContext, type ReactNode } from "react";
+import { usePathname, useRouter as useNextRouter, useSearchParams, useParams as useNextParams } from "next/navigation";
+import { createContext, createElement, Fragment, Suspense, useContext, type ReactNode } from "react";
 
 const RouteDataContext = createContext<{ params: Record<string, string>; loaderData: unknown }>({ params: {}, loaderData: undefined });
 
@@ -100,6 +100,38 @@ export function useRouter() {
   };
 }
 
+type HeadResult = { meta?: Array<Record<string, string>>; links?: Array<Record<string, string>>; scripts?: Array<{ type?: string; children?: string; src?: string }> } | undefined;
+
+/** Renders a ported route's head() output. React 19 hoists <title>/<meta>/<link> into <head> (also during SSR). */
+function HeadTags({ head }: { head: HeadResult }) {
+  if (!head) return null;
+  const out: ReactNode[] = [];
+  (head.meta || []).forEach((m, i) => {
+    if (typeof m.title === "string") out.push(createElement("title", { key: `t${i}` }, m.title));
+    else if (m.name || m.property) out.push(createElement("meta", { key: `m${i}`, ...m }));
+  });
+  (head.links || []).forEach((l, i) => out.push(createElement("link", { key: `l${i}`, ...l })));
+  (head.scripts || []).forEach((s, i) => { if (s.type === "application/ld+json" && s.children) out.push(createElement("script", { key: `s${i}`, type: s.type, dangerouslySetInnerHTML: { __html: s.children } })); });
+  return createElement(Fragment, null, ...out);
+}
+
+function withHead(config: any) {
+  const Inner = config.component as React.ComponentType | undefined;
+  if (!Inner || typeof config.head !== "function") return config.component;
+  return function RouteWithHead(props: Record<string, unknown>) {
+    const ctx = useContext(RouteDataContext);
+    const np = (useNextParams() || {}) as Record<string, string>;
+    const params = Object.keys(ctx.params).length ? ctx.params : np;
+    let loaderData = ctx.loaderData;
+    let head: HeadResult;
+    try {
+      if (loaderData === undefined && typeof config.loader === "function") loaderData = config.loader({ params });
+      head = config.head({ params, loaderData, match: { params } });
+    } catch { head = undefined; }
+    return createElement(Fragment, null, createElement(HeadTags, { head }), createElement(Inner, props));
+  };
+}
+
 export function createFileRoute(_path: string) {
   return function defineRoute<T extends { component?: unknown }>(config: T) {
     return {
@@ -108,6 +140,7 @@ export function createFileRoute(_path: string) {
       // eslint-disable-next-line react-hooks/rules-of-hooks
       useSearch: () => { const sp = useSearchParams(); const raw = Object.fromEntries(sp ? sp.entries() : []); const v = (config as any).validateSearch; try { return v ? v(raw) : raw; } catch { return v ? v({}) : raw; } },
       ...config,
+      component: withHead(config),
     } as T & { useParams: () => any; useLoaderData: () => any; useSearch: () => any };
   };
 }

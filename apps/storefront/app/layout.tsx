@@ -8,9 +8,9 @@ const staging = process.env.NEXT_PUBLIC_STAGING === "true";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://oxfordresearchpeptides.com"),
-  title: { default: "Oxford Research Peptides", template: "%s | Oxford Research Peptides" },
-  description: "Evidence-based reference material for research peptides. Independently tested, UK manufactured — strictly for in-vitro laboratory research.",
-  robots: staging ? { index: false, follow: false } : { index: true, follow: true },
+  // Title/description/canonical/OG come from each ported route's head() (rendered by shims/router.tsx), so none are set here.
+  // Non-view pages (account, checkout) get their own metadata from their segment layouts.
+  ...(staging ? { robots: { index: false, follow: false } } : {}),
   icons: { icon: "/favicon.png?v=3", apple: "/favicon.png?v=3" },
 };
 

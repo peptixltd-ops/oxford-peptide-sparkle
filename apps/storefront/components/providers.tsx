@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { CartProvider } from "@/lib/cart";
 import { Toaster } from "@/components/ui/sonner";
@@ -28,12 +28,12 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <CartProvider>
       <SkipToContent />
-      <DiscountCapture />
+      <Suspense fallback={null}><DiscountCapture /></Suspense>
       {children}
       <Toaster />
       <AgeVerification>
         <CookieBanner />
-        {!onCheckout && <NewsletterPopup />}
+        {!onCheckout && <Suspense fallback={null}><NewsletterPopup /></Suspense>}
         {!onCheckout && <WhatsAppButton />}
       </AgeVerification>
     </CartProvider>
