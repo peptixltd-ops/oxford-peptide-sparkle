@@ -5,14 +5,16 @@ import { PurchaseTracker } from "./purchase-tracker";
 
 export const dynamic = "force-dynamic";
 
-/** Resolve the Shopify-style #PP number for a just-placed order (display_id or order id). */
-async function orderNumber(ref?: string) {
-  if (!ref) return null;
+const staging = process.env.NEXT_PUBLIC_STAGING === "true";
+
+/** Resolve the Shopify-style #PP number (and email, when available) for a just-placed order. */
+async function orderDetails(ref?: string) {
+  if (!ref) return { number: null as string | null, email: null as string | null };
   try {
-    const r = await medusa<{ order_number?: string }>(`/store/orp/order-number?ref=${encodeURIComponent(ref)}`, { cache: "no-store" });
-    return r.order_number || null;
+    const r = await medusa<{ order_number?: string; email?: string | null }>(`/store/orp/order-number?ref=${encodeURIComponent(ref)}`, { cache: "no-store" });
+    return { number: r.order_number || null, email: r.email || null };
   } catch {
-    return null;
+    return { number: null, email: null };
   }
 }
 
@@ -20,17 +22,23 @@ export const metadata: Metadata = { title: "Thank you — Oxford Research Peptid
 
 export default async function SuccessPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
   const { order } = await searchParams;
-  const number = await orderNumber(order);
+  const { number, email } = await orderDetails(order);
+  const confirmation = email
+    ? `We've received your order and will email your confirmation to ${email}. UK orders ship via Royal Mail Tracked 24.`
+    : "We've received your order and will email your confirmation to the address you provided. UK orders ship via Royal Mail Tracked 24.";
   return (
     <div className="sc-root">
       <header className="sc-header"><a href="/"><img src="/brand/oxford-logo.webp" alt="Oxford Research Peptides" className="sc-logo" /></a></header>
       <main id="main-content" className="sc-thanks">
         <PurchaseTracker orderRef={order} orderNumber={number} />
         <p className="sc-muted">Order {number || "pending"}</p>
-        <h1>Thank you!</h1>
+        <h1>Thank you for your order</h1>
         <section className="sc-section sc-box">
           <h2>Your order is confirmed</h2>
-          <p>This was a staging test order paid with the Medusa test payment provider. Nothing was charged and no email was sent to a customer.</p>
+          <p>{confirmation}</p>
+          {staging ? (
+            <p className="sc-staging-note">Staging preview only — nothing was charged and no customer email was sent.</p>
+          ) : null}
         </section>
         <a className="sc-pay-now sc-inline" href="/shop">Continue shopping</a>
       </main>
