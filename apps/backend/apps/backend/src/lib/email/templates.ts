@@ -18,7 +18,7 @@ const cartUrl = (d: D, code?: string) => {
 const PROMISE = "Janoshik-tested purity, tracked Royal Mail dispatch (order before 2pm for same-day dispatch) and free UK delivery over £12."
 const RUO = p("All products are for laboratory research use only. Not for human consumption.", "font-size:12px")
 
-type Def = { marketing: boolean; render: (d: D) => { subject: string; body: string; preheader?: string; banner?: string; reason?: string } }
+type Def = { marketing: boolean; /** Abandoned-checkout reminders: send without newsletter consent (still honour unsubscribes). */ checkoutReminder?: boolean; render: (d: D) => { subject: string; body: string; preheader?: string; banner?: string; reason?: string } }
 
 export const TEMPLATES: Record<string, Def> = {
   // ── Marketing ───────────────────────────────────────────────────────────
@@ -41,6 +41,7 @@ ${p("Sold strictly for laboratory research use only. Not for human consumption."
 
   "marketing.abandoned_checkout_1": {
     marketing: true,
+    checkoutReminder: true,
     render: (d) => ({
       subject: "You left something in your basket",
       preheader: "We've saved your basket exactly as you left it.",
@@ -59,6 +60,7 @@ ${p("Your basket is saved, but stock isn't held until you check out.", "font-siz
 
   "marketing.abandoned_checkout_2": {
     marketing: true,
+    checkoutReminder: true,
     render: (d) => ({
       subject: "Delivery's on us from £12",
       banner: "Free UK delivery from £12",
@@ -74,6 +76,7 @@ ${p("<strong>P.S.</strong> Paying takes a few taps: Pay by Bank, Apple Pay, Goog
 
   "marketing.abandoned_checkout_3": {
     marketing: true,
+    checkoutReminder: true,
     render: (d) => {
       const row = (t: string, s: string) =>
         `<tr><td style="padding:8px 12px;background:${B.colors.cream};border-left:3px solid ${B.colors.gold};font-family:Helvetica,Arial,sans-serif;font-size:12px;color:${B.colors.ink}"><span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:${B.colors.gold};font-weight:bold">${t}</span><br>${s}</td></tr><tr><td height="6"></td></tr>`
@@ -96,6 +99,7 @@ ${p("<strong>P.S.</strong> Card declined? Pay by Bank doesn't use your card at a
 
   "marketing.abandoned_checkout_4": {
     marketing: true,
+    checkoutReminder: true,
     render: (d) => ({
       subject: `Still want these${nameSuffix(d)}? Have 10% off!`,
       preheader: "10% off your saved basket with code Saved10.",
@@ -111,6 +115,7 @@ ${p("<strong>P.S.</strong> UK orders of £12 or more ship free.", "font-size:12p
 
   "marketing.abandoned_checkout_5": {
     marketing: true,
+    checkoutReminder: true,
     render: (d) => ({
       subject: "Last email: 20% off your basket",
       preheader: "Here's 20% off to complete your saved basket.",
@@ -343,3 +348,4 @@ export function renderEmail(template: string, data: D, to: string): Rendered {
 }
 
 export const isMarketingTemplate = (t: string) => Boolean(TEMPLATES[t]?.marketing)
+export const isCheckoutReminderTemplate = (t: string) => Boolean(TEMPLATES[t]?.checkoutReminder)

@@ -25,7 +25,7 @@ const ORDER_WINDOW = 7 * D // late-job grace for the day-25/day-60 emails
 
 type Svc = any
 type Summary = Record<string, Record<string, number>>
-export type FlowOpts = { emailFilter?: (email: string) => boolean; since?: Date }
+export type FlowOpts = { emailFilter?: (email: string) => boolean; since?: Date; abandonedOpenSince?: Date }
 let OPTS: FlowOpts = {}
 const included = (email: string) => !OPTS.emailFilter || OPTS.emailFilter(email)
 const bump = (s: Summary, flow: string, r: string) => ((s[flow] ||= {})[r] = (s[flow][r] || 0) + 1)
@@ -42,6 +42,25 @@ export async function flowsSince(container: MedusaContainer, now: Date): Promise
   const [row] = await flows.listEmailSends({ key: "meta:flows_since" }, { take: 1 })
   if (row) return new Date(row.metadata?.since)
   await flows.createEmailSends({ key: "meta:flows_since", flow: "meta", template: "-", email: "-", status: "skipped", reason: "flows start marker", metadata: { since: now.toISOString() } })
+  return now
+}
+
+/**
+ * When the abandoned-checkout consent gate was opened (anyone who entered an
+ * email at checkout, not only newsletter subscribers). Carts created before
+ * this moment are never emailed under the new rule, so previously skipped
+ * baskets are not mailed retroactively. ABANDONED_OPEN_SINCE (ISO) wins;
+ * otherwise the first run after deploy records "now" in email_send
+ * (key meta:abandoned_open_since). Does not change meta:flows_since, so
+ * post-purchase and win-back keep their original cutover.
+ */
+export const ABANDONED_OPEN_KEY = "meta:abandoned_open_since"
+export async function abandonedOpenSince(container: MedusaContainer, now: Date): Promise<Date> {
+  if (process.env.ABANDONED_OPEN_SINCE) return new Date(process.env.ABANDONED_OPEN_SINCE)
+  const flows: Svc = container.resolve(EMAIL_FLOWS_MODULE)
+  const [row] = await flows.listEmailSends({ key: ABANDONED_OPEN_KEY }, { take: 1 })
+  if (row) return new Date(row.metadata?.since)
+  await flows.createEmailSends({ key: ABANDONED_OPEN_KEY, flow: "meta", template: "-", email: "-", status: "skipped", reason: "abandoned checkout open-gate start marker", metadata: { since: now.toISOString() } })
   return now
 }
 
@@ -86,10 +105,11 @@ async function candidateCarts(container: MedusaContainer, from: Date, to: Date) 
   return data as any[]
 }
 
-export async function runAbandonedCheckout(container: MedusaContainer, now: Date, since: Date, s: Summary) {
-  const oldest = new Date(Math.max(since.getTime(), now.getTime() - CHECKOUT_STEPS[4].delay - CHECKOUT_LAST_WINDOW))
+export async function runAbandonedCheckout(container: MedusaContainer, now: Date, since: Date, s: Summary, openSince: Date = since) {
+  const oldest = new Date(Math.max(since.getTime(), openSince.getTime(), now.getTime() - CHECKOUT_STEPS[4].delay - CHECKOUT_LAST_WINDOW))
   const carts = await candidateCarts(container, oldest, new Date(now.getTime() - CHECKOUT_STEPS[0].delay))
   for (const cart of carts) {
+    if (new Date(cart.created_at).getTime() < openSince.getTime()) continue // new gate must not mail pre-deploy carts
     const email = lc(cart.email || cart.customer?.email)
     if (!email || !included(email) || !cart.shipping_address?.id) continue // a checkout = cart with email + address
     const age = now.getTime() - new Date(cart.updated_at).getTime()
@@ -186,7 +206,9 @@ export async function runEmailFlows(container: MedusaContainer, now = new Date()
   if (process.env.EMAIL_FLOWS_ENABLED === "false") return { disabled: true, summary }
   OPTS = opts
   const since = opts.since || (await flowsSince(container, now))
-  await runAbandonedCheckout(container, now, since, summary)
+  // Tests pass opts.since and need to backdate carts; production records a fresh marker at first run after deploy.
+  const openSince = opts.abandonedOpenSince ?? (opts.since ? since : await abandonedOpenSince(container, now))
+  await runAbandonedCheckout(container, now, since, summary, openSince)
   await runAbandonedCart(container, now, since, summary)
   await runPostPurchase(container, now, since, summary)
   await runWinback(container, now, since, summary)

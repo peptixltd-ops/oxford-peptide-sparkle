@@ -83,12 +83,19 @@ export default async function testEmailFlows({ container }: ExecArgs) {
   await runEmailFlows(container, new Date(), opts)
   check("abandoned checkout stops after an order", !(await sends(b)).some((r: any) => r.flow === "abandoned_checkout"))
 
-  // 3. No marketing consent -> skipped, nothing sent.
+  // 3. Abandoned checkout is sent without newsletter consent (UK-compliant open gate).
   const c = mail("noconsent")
   const cc = await cart(c); await backdateCart(cc, 25 * MIN)
   await runEmailFlows(container, new Date(), opts)
   const sc = await sends(c)
-  check("no consent -> not sent", sc.length === 1 && sc[0].status === "skipped" && sc[0].reason === "no_consent", sc.map((r: any) => r.reason).join(","))
+  check("abandoned checkout sent without newsletter consent", sc.length === 1 && sc[0].status === "sent" && sc[0].template === "marketing.abandoned_checkout_1", sc.map((r: any) => `${r.status}:${r.reason || ""}`).join(","))
+
+  // 3b. Bare abandoned cart (no checkout started) still requires marketing consent.
+  const cn = mail("cart-noconsent")
+  const ccn = await cart(cn, { address: false }); await backdateCart(ccn, 4 * H + 5 * MIN)
+  await runEmailFlows(container, new Date(), opts)
+  const scn = await sends(cn)
+  check("abandoned cart without consent still skipped", scn.length === 1 && scn[0].status === "skipped" && scn[0].reason === "no_consent", scn.map((r: any) => `${r.status}:${r.reason}`).join(","))
 
   // 4. Unsubscribed (via the real link) -> skipped.
   const u = mail("unsub"); await consent(u)

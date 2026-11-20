@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { EMAIL_FLOWS_MODULE } from "../../modules/email-flows"
 import { NEWSLETTER_MODULE } from "../../modules/newsletter"
-import { isMarketingTemplate } from "./templates"
+import { isCheckoutReminderTemplate, isMarketingTemplate } from "./templates"
 
 type Svc = any
 const norm = (e: string) => String(e || "").trim().toLowerCase()
@@ -12,7 +12,11 @@ const norm = (e: string) => String(e || "").trim().toLowerCase()
  * state, and either a newsletter subscriber or a customer whose imported
  * Shopify email_marketing_state is SUBSCRIBED (or accepts_marketing=true).
  */
-export async function hasMarketingConsent(container: MedusaContainer, email: string) {
+/**
+ * Honour opt-outs only (email_suppression + imported Shopify UNSUBSCRIBED).
+ * Does not require a newsletter signup and never writes email_marketing_state.
+ */
+export async function isUnsubscribed(container: MedusaContainer, email: string) {
   const e = norm(email)
   if (!e) return { ok: false, reason: "no_email" }
   const flows: Svc = container.resolve(EMAIL_FLOWS_MODULE)
@@ -22,7 +26,18 @@ export async function hasMarketingConsent(container: MedusaContainer, email: str
   const { data: customers } = await query.graph({ entity: "customer", fields: ["id", "metadata"], filters: { email: e } })
   const states = customers.map((c: any) => String(c.metadata?.email_marketing_state || "").toUpperCase())
   if (states.some((s) => s === "UNSUBSCRIBED")) return { ok: false, reason: "shopify_unsubscribed" }
-  if (states.includes("SUBSCRIBED") || customers.some((c: any) => c.metadata?.accepts_marketing === true)) return { ok: true, reason: "customer_subscribed" }
+  return { ok: true, reason: "not_unsubscribed" }
+}
+
+export async function hasMarketingConsent(container: MedusaContainer, email: string) {
+  const unsub = await isUnsubscribed(container, email)
+  if (!unsub.ok) return unsub
+  const e = norm(email)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: customers } = await query.graph({ entity: "customer", fields: ["id", "metadata"], filters: { email: e } })
+  if (customers.some((c: any) => String(c.metadata?.email_marketing_state || "").toUpperCase() === "SUBSCRIBED" || c.metadata?.accepts_marketing === true)) {
+    return { ok: true, reason: "customer_subscribed" }
+  }
   const newsletter: Svc = container.resolve(NEWSLETTER_MODULE)
   const subs = await newsletter.listSubscribers({ email: e }, { take: 1 })
   if (subs.length) return { ok: true, reason: "newsletter_subscriber" }
@@ -52,14 +67,18 @@ export async function sendOnce(container: MedusaContainer, s: TrackedSend): Prom
   const attempts = Number(existing?.metadata?.attempts || 0)
   if (existing && attempts >= 3) return "duplicate"
 
-  if (isMarketingTemplate(s.template)) {
-    const consent = await hasMarketingConsent(container, email)
-    if (!consent.ok) {
-      if (!existing) {
-        await flows.createEmailSends({ key: s.key, flow: s.flow, template: s.template, email, ref_id: s.ref_id ?? null, status: "skipped", reason: consent.reason })
-      }
-      return "skipped"
+  // Abandoned-checkout reminders: anyone who entered an email at checkout, unless they unsubscribed.
+  // Other marketing (newsletter, abandoned cart, day-25, day-60) still needs an explicit opt-in.
+  const gate = isCheckoutReminderTemplate(s.template)
+    ? await isUnsubscribed(container, email)
+    : isMarketingTemplate(s.template)
+      ? await hasMarketingConsent(container, email)
+      : { ok: true, reason: "transactional" }
+  if (!gate.ok) {
+    if (!existing) {
+      await flows.createEmailSends({ key: s.key, flow: s.flow, template: s.template, email, ref_id: s.ref_id ?? null, status: "skipped", reason: gate.reason })
     }
+    return "skipped"
   }
 
   let row = existing

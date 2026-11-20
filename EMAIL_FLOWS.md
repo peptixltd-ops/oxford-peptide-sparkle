@@ -18,8 +18,9 @@ Previews: `/workspace/orp/flows/medusa_previews/` (HTML + PNG + TXT, `INDEX.md`)
 | Admin invite | `invite.created`, `invite.resent` | – | – |
 
 * Every send is claimed in `email_send` (unique key, e.g. `abandoned_checkout:<cart>:3`) before delivery, so nothing goes twice; failed sends retry up to 3 times.
-* Marketing emails (welcome, abandoned, day 25, day 60) need consent: newsletter subscriber or imported Shopify `email_marketing_state = SUBSCRIBED`, and not in `email_suppression` / not `UNSUBSCRIBED`. They carry an unsubscribe link (`/email/unsubscribe`, HMAC-signed) and RFC 8058 one-click `List-Unsubscribe` headers.
-* Flows ignore carts/orders before `EMAIL_FLOWS_SINCE` (default: first job run) so the cutover cannot email historic Shopify customers.
+* Marketing emails (welcome, abandoned cart, day 25, day 60) need consent: newsletter subscriber or imported Shopify `email_marketing_state = SUBSCRIBED`, and not in `email_suppression` / not `UNSUBSCRIBED`. They carry an unsubscribe link (`/email/unsubscribe`, HMAC-signed) and RFC 8058 one-click `List-Unsubscribe` headers.
+* Abandoned **checkout** reminders (steps 1–5, including Saved10 / COMEBACK20) are sent to anyone who entered an email at checkout (cart has email + shipping address, not completed). They do **not** require a newsletter signup and never auto-subscribe anyone (`email_marketing_state` is left untouched). They still honour `email_suppression` and `UNSUBSCRIBED`, use `sendOnce`, skip anyone who later ordered, and include the same unsubscribe link plus the footer note “You are receiving this because you started a checkout…”. A separate cutover marker `meta:abandoned_open_since` (or `ABANDONED_OPEN_SINCE`) means only carts **created after deploy** get this open gate — older skipped baskets are not mailed retroactively.
+* Flows ignore carts/orders before `EMAIL_FLOWS_SINCE` (default: first job run) so the original cutover cannot email historic Shopify customers.
 * Codes: `npx medusa exec ./src/scripts/ensure-flow-discounts.ts` (idempotent). One code per cart is enforced by middleware on `POST /store/carts/:id/promotions`.
 * Footer address: **131a Movers Lane, Barking, Essex, IG11 7UQ** (live site footer, /terms, /contact). The Bethell Avenue address is not used.
 
