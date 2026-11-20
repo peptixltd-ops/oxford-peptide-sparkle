@@ -5,7 +5,7 @@ import { useEffect } from "react"
  * Cosmetic only (the server enforces the real restriction): for delivery
  * accounts, hide sidebar entries other than Orders. Full admins see no change.
  */
-const HIDE = ["dashboard", "products", "inventory", "customers", "promotions", "price-lists", "settings", "categories", "collections", "reservations"]
+const HIDE = ["dashboard", "abandoned-carts", "products", "inventory", "customers", "promotions", "price-lists", "settings", "categories", "collections", "reservations"]
 
 const DeliveryMenuWidget = () => {
   useEffect(() => {

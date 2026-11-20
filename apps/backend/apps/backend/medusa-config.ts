@@ -7,8 +7,9 @@ const redisUrl = process.env.REDIS_URL
 // Admin sidebar: custom routes are appended below "Price Lists". Move "Dashboard"
 // right under Search (above Orders) with CSS injected into the admin's index.html.
 const SIDEBAR_CSS = `
-nav .flex.flex-col.gap-y-1:has(a[href$="/dashboard"]) > :first-child{order:-2}
-nav .flex.flex-col.gap-y-1 > div:has(a[href$="/dashboard"]){order:-1}`
+nav .flex.flex-col.gap-y-1:has(a[href$="/dashboard"]) > :first-child{order:-3}
+nav .flex.flex-col.gap-y-1 > div:has(a[href$="/dashboard"]){order:-2}
+nav .flex.flex-col.gap-y-1 > div:has(a[href$="/abandoned-carts"]){order:-1}`
 
 module.exports = defineConfig({
   admin: {
