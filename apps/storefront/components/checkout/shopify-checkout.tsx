@@ -239,7 +239,7 @@ export function FullCheckout() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!phoneE164) { setPhoneTouched(true); setError("Please enter a valid phone number."); return; }
+    if (!phoneE164) { setPhoneTouched(true); setError(v.phone.trim() ? "Please enter a valid phone number." : "Please enter your phone number."); document.getElementById("sc-phone-input")?.focus(); return; }
     setError(""); setPending(true);
     const stepExtras = { total: summary.total, shippingTier: v.country === "GB" ? (method === "express" ? "UK Express" : "UK Standard") : "International", paymentType: choice === "wallid" ? "pay_by_bank" : "card", coupon: codeQuote?.code };
     trackAddShippingInfo(lines, stepExtras);
@@ -291,7 +291,7 @@ export function FullCheckout() {
             <Field label="City"><input name="address-level2" autoComplete="address-level2" placeholder="City" value={v.city} onChange={set("city")} required /></Field>
             <Field label="Postcode"><input name="postal-code" autoComplete="postal-code" placeholder="Postcode" value={v.postcode} onChange={set("postcode")} required /></Field>
           </div>
-          <div onBlur={() => { if (v.phone) setPhoneTouched(true); }}>
+          <div onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPhoneTouched(true); }}>
             <PhoneField country={dial} onCountry={(cc) => setDial(cc, true)} value={v.phone} onChange={(ph) => setV((cur) => ({ ...cur, phone: ph }))} showError={phoneTouched} />
           </div>
           <label className="sc-check"><input type="checkbox" /> Save this information for next time</label>
@@ -327,9 +327,8 @@ export function FullCheckout() {
           </div>
         </section>
         {error && <p role="alert" className="sc-error">{error}</p>}
-        <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr) || !phoneE164} onClick={() => { if (!phoneE164) setPhoneTouched(true); }}>{pending ? "Processing…" : "Pay now"}</button>
-        {!phoneE164 && <p className="sc-muted" style={{ marginTop: 8, fontSize: 13 }}>Enter a valid phone number to continue.</p>}
-      </form>
+        <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr)}>{pending ? "Processing…" : "Pay now"}</button>
+              </form>
     </CheckoutShell>
   );
 }

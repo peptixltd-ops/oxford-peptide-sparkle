@@ -18,7 +18,7 @@ export function toE164(raw: string, cc: CountryCode): string | null {
 }
 
 export function phoneError(raw: string, cc: CountryCode): string {
-  if (!String(raw || "").trim()) return "Enter a phone number for delivery updates.";
+  if (!String(raw || "").trim()) return "A phone number is required so the courier can contact you about your delivery.";
   return toE164(raw, cc) ? "" : `Enter a valid ${nameOf(cc)} phone number (${DIAL_COUNTRIES.find((c) => c.cc === cc)?.dial ?? ""}).`;
 }
 
@@ -52,14 +52,14 @@ export function PhoneField({ country, onCountry, value, onChange, showError }: {
           <span className="sc-flag" aria-hidden>{flag(current.cc)}</span><span>{current.dial}</span><span className="sc-caret" aria-hidden>▾</span>
         </button>
         <label className="sc-field sc-phone-input">
-          <span className="sc-label">Phone</span>
-          <input type="tel" name="tel-national" autoComplete="tel-national" inputMode="tel" placeholder="Phone" value={value}
+          <span className="sc-label">Phone (required)</span>
+          <input type="tel" name="tel-national" autoComplete="tel-national" inputMode="tel" placeholder="Phone (required)" value={value}
             onChange={(e) => {
               const v = e.target.value; onChange(v);
               const p = v.trim().startsWith("+") ? parsePhoneNumberFromString(v) : undefined;
               if (p?.country && p.country !== country) onCountry(p.country);
             }}
-            required aria-invalid={Boolean(err)} aria-describedby="sc-phone-err" />
+            id="sc-phone-input" required aria-required="true" aria-invalid={Boolean(err)} aria-describedby="sc-phone-err" />
         </label>
       </div>
       {open && (

@@ -1,6 +1,7 @@
 import { configureStoreSearch, defineMiddlewares, type MedusaNextFunction, type MedusaRequest, type MedusaResponse } from '@medusajs/framework/http'
 import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
 import { restrictDeliveryAdmin } from '../lib/restricted-admin'
+import { requirePhoneOnAddressUpdate, requirePhoneOnComplete } from '../lib/require-phone'
 
 /**
  * Customer discount codes are non-stackable: a cart may carry one customer
@@ -49,6 +50,17 @@ export default defineMiddlewares({
       method: ['POST'],
       matcher: '/store/carts/:id/promotions',
       middlewares: [oneCodePerCart],
+    },
+    // Phone number is mandatory on every order (see lib/require-phone.ts).
+    {
+      method: ['POST'],
+      matcher: '/store/carts/:id',
+      middlewares: [requirePhoneOnAddressUpdate],
+    },
+    {
+      method: ['POST'],
+      matcher: '/store/carts/:id/complete',
+      middlewares: [requirePhoneOnComplete],
     },
   ],
 })
