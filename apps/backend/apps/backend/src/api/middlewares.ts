@@ -1,5 +1,6 @@
 import { configureStoreSearch, defineMiddlewares, type MedusaNextFunction, type MedusaRequest, type MedusaResponse } from '@medusajs/framework/http'
 import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
+import { restrictDeliveryAdmin } from '../lib/restricted-admin'
 
 /**
  * Customer discount codes are non-stackable: a cart may carry one customer
@@ -28,6 +29,11 @@ async function oneCodePerCart(req: MedusaRequest, res: MedusaResponse, next: Med
 
 export default defineMiddlewares({
   routes: [
+    // Delivery-department accounts: orders + fulfilment only (see lib/restricted-admin.ts).
+    {
+      matcher: /^\/admin(\/.*)?$/,
+      middlewares: [restrictDeliveryAdmin],
+    },
     {
       method: ['POST'],
       matcher: '/store/search',

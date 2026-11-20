@@ -4,7 +4,22 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
 const redisUrl = process.env.REDIS_URL
 
+// Admin sidebar: custom routes are appended below "Price Lists". Move "Dashboard"
+// right under Search (above Orders) with CSS injected into the admin's index.html.
+const SIDEBAR_CSS = `
+nav .flex.flex-col.gap-y-1:has(a[href$="/dashboard"]) > :first-child{order:-2}
+nav .flex.flex-col.gap-y-1 > div:has(a[href$="/dashboard"]){order:-1}`
+
 module.exports = defineConfig({
+  admin: {
+    vite: (config: any) => {
+      config.plugins = [
+        ...(config.plugins || []),
+        { name: "orp-sidebar-order", transformIndexHtml: () => [{ tag: "style", children: SIDEBAR_CSS, injectTo: "head" }] },
+      ]
+      return config
+    },
+  },
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     redisUrl,

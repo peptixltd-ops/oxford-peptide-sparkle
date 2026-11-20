@@ -197,17 +197,43 @@ ${d.admin_url ? button("Open in admin", d.admin_url) : ""}`,
 
   "order.shipment_created": {
     marketing: false,
-    render: (d) => ({
-      subject: `Your order ${d.order_number || `#${d.display_id}`} is on the way`,
-      preheader: "Your order has been dispatched by tracked Royal Mail.",
-      body: `${eyebrow(`Order ${esc(d.order_number || `#${d.display_id}`)}`)}${h1("Your order is on the way")}
-${p(`${hi(d)} good news: your order has been dispatched.`)}
-${(d.tracking || []).length ? p(`<strong>Tracking:</strong><br>${(d.tracking as Array<{ number: string; url?: string }>).map((t) => (t.url ? `<a href="${esc(t.url)}" style="color:${B.colors.navy}">${esc(t.number)}</a>` : esc(t.number))).join("<br>")}`) : ""}
-${(d.tracking || [])[0]?.url ? button("Track your parcel", d.tracking[0].url) : ""}
+    render: (d) => {
+      const tracking = (d.tracking || []) as Array<{ number: string; url?: string }>
+      const num = esc(d.order_number || `#${d.display_id}`)
+      return {
+        subject: `Your order ${d.order_number || `#${d.display_id}`} is on the way`,
+        preheader: "Your order has been dispatched by tracked Royal Mail.",
+        body: `${eyebrow(`Order ${num}`)}${h1("Your order is on the way")}
+${p(`${hi(d)} good news: your order has been dispatched${tracking.length ? " and is on its way to you" : ""}. ${tracking.length ? "You can follow it with the tracking details below." : "We'll send your tracking number as soon as we have it."}`)}
+${tracking.length ? p(`<strong>Tracking:</strong><br>${tracking.map((t) => (t.url ? `<a href="${esc(t.url)}" style="color:${B.colors.navy}">${esc(t.number)}</a>` : esc(t.number))).join("<br>")}`) : ""}
+${tracking[0]?.url ? button("Track your parcel", tracking[0].url) : ""}
 ${productList(items(d), d.currency, { showQty: true })}
 ${addressBlock("Shipping to", d.shipping_address)}
-${p("Questions? Just reply to this email.")}`,
-    }),
+${p("Questions? Just reply to this email.")}
+${p("All products are supplied for laboratory research use only. Not for human consumption.", "font-size:12px")}`,
+      }
+    },
+  },
+
+  // Sent only when the first shipped email went out before a tracking number
+  // existed and tracking is added afterwards.
+  "order.shipment_tracking": {
+    marketing: false,
+    render: (d) => {
+      const tracking = (d.tracking || []) as Array<{ number: string; url?: string }>
+      const num = esc(d.order_number || `#${d.display_id}`)
+      return {
+        subject: `Tracking for your order ${d.order_number || `#${d.display_id}`}`,
+        preheader: "Your tracking number is ready.",
+        body: `${eyebrow(`Order ${num}`)}${h1("Your tracking number")}
+${p(`${hi(d)} your tracking details are now available.`)}
+${p(`<strong>Tracking:</strong><br>${tracking.map((t) => (t.url ? `<a href="${esc(t.url)}" style="color:${B.colors.navy}">${esc(t.number)}</a>` : esc(t.number))).join("<br>")}`)}
+${tracking[0]?.url ? button("Track your parcel", tracking[0].url) : ""}
+${addressBlock("Shipping to", d.shipping_address)}
+${p("Questions? Just reply to this email.")}
+${p("All products are supplied for laboratory research use only. Not for human consumption.", "font-size:12px")}`,
+      }
+    },
   },
 
   "payment.refunded": {
@@ -257,6 +283,12 @@ ${button("Accept invite", d.invite_url)}`,
   },
 }
 
+// Shared by totals() and discountRows(). It used to live inside totals(), so any
+// order with a discount (incl. every Pay-by-bank order) threw "row is not
+// defined" and its confirmation email was never sent.
+const row = (l: string, v: string, bold = false) =>
+  `<tr><td style="padding:3px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${B.colors.ink}${bold ? ";font-weight:bold" : ""}">${l}</td><td align="right" style="padding:3px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${B.colors.ink}${bold ? ";font-weight:bold" : ""}">${v}</td></tr>`
+
 function discountRows(d: D) {
   const total = Number(d.discount_total) || 0
   if (!(total > 0) && !d.pay_by_bank) return ""
@@ -276,15 +308,13 @@ function discountRows(d: D) {
       if (o + b === discPence) { other = o; bank = b; break }
     }
   }
-  const lines = []
+  const lines: string[] = []
   if (other > 0) lines.push(row(`Discount${d.discount_codes ? ` (${esc(d.discount_codes)})` : ""}`, `−${money(other / 100, d.currency)}`))
   lines.push(row("Pay by bank discount", `−${money(Math.max(0, bank) / 100, d.currency)}`))
   return lines.join("")
 }
 
 function totals(d: D) {
-  const row = (l: string, v: string, bold = false) =>
-    `<tr><td style="padding:3px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${B.colors.ink}${bold ? ";font-weight:bold" : ""}">${l}</td><td align="right" style="padding:3px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${B.colors.ink}${bold ? ";font-weight:bold" : ""}">${v}</td></tr>`
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;border-top:1px solid ${B.colors.rule};padding-top:8px">
 ${row("Subtotal", money(d.subtotal, d.currency))}
 ${discountRows(d)}

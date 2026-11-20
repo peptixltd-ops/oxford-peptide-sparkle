@@ -2,11 +2,13 @@ import { randomInt } from "node:crypto"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 /**
- * Shopify-style ORP order numbers: "#PP" + digits ending in 6 (Shopify used
- * PP + n*10 + 6, last imported #PP312976). New numbers continue above the
- * highest one in random steps of 10–300 so they can't be guessed by counting.
- * Uniqueness is enforced by the orp_order_number primary key (retry on clash).
- * Medusa's internal display_id is left untouched.
+ * ORP order numbers are "#PP" + 6 random digits (e.g. #PP482913), never
+ * sequential. The number is picked by the database when the order row is
+ * created (orp_random_display_id(), the default of "order".display_id), so the
+ * admin, API, emails and storefront all show the same digits: admin "#482913",
+ * customer "#PP482913". It is unique across orders and the reserved
+ * orp_order_number table (which also holds the imported Shopify #PP3xxxxx
+ * numbers). Existing orders are not renumbered.
  */
 export const PP_FLOOR = 312976
 export const formatPP = (n: number) => `#PP${n}`
@@ -16,17 +18,42 @@ export async function ensureOrderNumberTable(pg: any) {
     number bigint primary key, order_id text not null unique, created_at timestamptz not null default now())`)
 }
 
+/** Idempotent: installs the random display_id generator + column default. */
+export async function ensureRandomDisplayId(pg: any) {
+  await ensureOrderNumberTable(pg)
+  await pg.raw(`create or replace function orp_random_display_id() returns integer language plpgsql as $f$
+    declare n integer; tries integer := 0;
+    begin
+      loop
+        n := 100000 + floor(random() * 900000)::integer;
+        exit when not exists (select 1 from "order" where display_id = n)
+              and not exists (select 1 from orp_order_number where number = n);
+        tries := tries + 1;
+        if tries > 200 then raise exception 'no free order number'; end if;
+      end loop;
+      return n;
+    end $f$`)
+  await pg.raw(`alter table "order" alter column display_id set default orp_random_display_id()`)
+}
+
 export async function assignOrderNumber(container: any, orderId: string): Promise<string> {
   const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   const orderSvc = container.resolve(Modules.ORDER)
   await ensureOrderNumberTable(pg)
-  const order = await orderSvc.retrieveOrder(orderId, { select: ["id", "metadata"] })
+  const order = await orderSvc.retrieveOrder(orderId, { select: ["id", "display_id", "metadata"] })
   if (order.metadata?.order_number) return order.metadata.order_number as string
   const existing = await pg.raw(`select number from orp_order_number where order_id = ?`, [orderId])
   let num: number | undefined = existing.rows[0] ? Number(existing.rows[0].number) : undefined
-  for (let i = 0; !num && i < 20; i++) {
-    const max = await pg.raw(`select coalesce(max(number), ?) m from orp_order_number`, [PP_FLOOR])
-    const candidate = Math.max(Number(max.rows[0].m), PP_FLOOR) + 10 * randomInt(1, 31)
+  // New orders already carry a random 6-digit display_id: reuse it so admin and customer match.
+  if (!num && Number(order.display_id) >= 100000) {
+    const ins = await pg.raw(`insert into orp_order_number(number, order_id) values (?, ?) on conflict do nothing returning number`, [order.display_id, orderId])
+    if (ins.rows.length) num = Number(order.display_id)
+  }
+  // Fallback (old-style row or clash): random 6 digits, unique via the primary key.
+  for (let i = 0; !num && i < 50; i++) {
+    const candidate = randomInt(100000, 1000000)
+    const taken = await pg.raw(`select 1 from "order" where display_id = ? and id <> ?`, [candidate, orderId])
+    if (taken.rows.length) continue
     const ins = await pg.raw(`insert into orp_order_number(number, order_id) values (?, ?) on conflict do nothing returning number`, [candidate, orderId])
     if (ins.rows.length) num = candidate
     else { const again = await pg.raw(`select number from orp_order_number where order_id = ?`, [orderId]); if (again.rows[0]) num = Number(again.rows[0].number) }
@@ -37,7 +64,6 @@ export async function assignOrderNumber(container: any, orderId: string): Promis
   return order_number
 }
 
-/** Register imported Shopify numbers so they are reserved and shown. */
 export async function backfillImported(container: any) {
   const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
   await ensureOrderNumberTable(pg)
