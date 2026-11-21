@@ -22,7 +22,9 @@ export const isRestrictedAdminEmail = (email?: string | null) =>
 const READ_PREFIXES = [
   "orders", "stock-locations", "shipping-options", "shipping-profiles", "fulfillment-providers", "fulfillment-sets",
   "reservations", "inventory-items", "sales-channels", "regions", "currencies",
-  "return-reasons", "returns", "claims", "exchanges", "order-changes", "order-edits", "store",
+  "return-reasons", "returns", "claims", "exchanges", "order-changes", "order-edits",
+  // Admin shell (order list/detail will not render if these 403):
+  "store", "stores", "layouts", "notifications",
 ]
 /** Writes allowed: fulfil + ship + deliver an order, nothing else. */
 const WRITE_ALLOWED: RegExp[] = [
