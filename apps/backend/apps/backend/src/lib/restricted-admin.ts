@@ -13,10 +13,15 @@ const DEFAULT_RESTRICTED = ["chelseaduttonwilding@icloud.com"]
 const restrictedEmails = () =>
   new Set([...DEFAULT_RESTRICTED, ...String(process.env.RESTRICTED_ADMIN_EMAILS || "").split(",")].map((e) => e.trim().toLowerCase()).filter(Boolean))
 
-/** Read-only reference data the order / fulfilment screens need to render. */
+export const isRestrictedAdminEmail = (email?: string | null) =>
+  restrictedEmails().has(String(email || "").trim().toLowerCase())
+
+/** Read-only reference data the order / fulfilment screens need to render.
+ *  Catalogue, customers, discounts, dashboard and abandoned carts are not included —
+ *  those must 403 for a delivery account. */
 const READ_PREFIXES = [
   "orders", "stock-locations", "shipping-options", "shipping-profiles", "fulfillment-providers", "fulfillment-sets",
-  "reservations", "inventory-items", "products", "product-variants", "sales-channels", "regions", "currencies",
+  "reservations", "inventory-items", "sales-channels", "regions", "currencies",
   "return-reasons", "returns", "claims", "exchanges", "order-changes", "order-edits", "store",
 ]
 /** Writes allowed: fulfil + ship + deliver an order, nothing else. */
@@ -49,7 +54,7 @@ export async function isRestrictedUser(req: MedusaRequest): Promise<boolean> {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "user", fields: ["id", "email", "metadata"], filters: { id: actorId } })
   const u: any = data[0]
-  const restricted = !!u && (restrictedEmails().has(String(u.email || "").toLowerCase()) || String(u.metadata?.role || "").toLowerCase() === "fulfilment")
+  const restricted = !!u && (isRestrictedAdminEmail(u.email) || String(u.metadata?.role || "").toLowerCase() === "fulfilment")
   cache.set(actorId, { at: Date.now(), restricted })
   return restricted
 }
