@@ -65,6 +65,33 @@ ${esc(i.title)}${i.subtitle ? ` — ${esc(i.subtitle)}` : ""}<br>${i.variant ? `
 export const signOff = (lead = "Questions? Just reply.") =>
   p(`${lead}<br><br>${esc(B.signOff)}<br><span style="color:${B.colors.muted}">${esc(B.signOffRole)}</span>`)
 
+
+export const h1xl = (text: string) =>
+  `<h1 style="margin:0 0 18px;font-family:${SERIF};font-weight:400;font-size:32px;line-height:1.15;color:${B.colors.ink}">${esc(text)}</h1>`
+
+export const pLead = (html: string, style = "") =>
+  `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.55;color:${B.colors.ink};${style}">${html}</p>`
+
+export const buttonLeft = (label: string, href: string, kind: "navy" | "gold" = "navy") => {
+  const bg = kind === "gold" ? B.colors.gold : B.colors.navy
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 22px"><tr><td style="border-radius:8px;background:${bg}">
+<a href="${esc(href)}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px">${esc(label)}</a></td></tr></table>`
+}
+
+export const bfcmLockup = (code: string, caption: string, ends: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px">
+<tr><td style="background:${B.colors.ink};padding:22px 24px;text-align:left">
+<p style="margin:0 0 4px;font-family:${FONT};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#ffffff">${esc(caption)}</p>
+<p style="margin:0 0 4px;font-family:${SERIF};font-size:48px;line-height:1;color:#ffffff">30%</p>
+<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;color:#ffffff">off your order</p>
+<p style="margin:0 0 4px;font-family:${FONT};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${B.colors.gold}">Your code</p>
+<p style="margin:0 0 12px;font-family:'Courier New',monospace;font-size:22px;letter-spacing:0;font-weight:bold;color:#ffffff">${esc(code)}</p>
+<p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.5;color:#ffffff">${esc(ends)}</p>
+</td></tr></table>`
+
+export const founderSignOff = (lead = "If you have any questions, just reply to this email.") =>
+  pLead(`${lead}<br><br>${esc(B.signOff)}<br><span style="color:${B.colors.muted}">Founder</span>`)
+
 type LayoutOpts = {
   preheader?: string
   bannerText?: string

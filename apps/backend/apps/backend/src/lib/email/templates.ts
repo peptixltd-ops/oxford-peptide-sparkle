@@ -1,5 +1,5 @@
 import { EMAIL_BRAND as B, storefrontUrl } from "./brand"
-import { button, codeBox, esc, eyebrow, h1, layout, money, offerBox, p, productList, signOff, toText, type EmailItem } from "./layout"
+import { bfcmLockup, button, buttonLeft, codeBox, esc, eyebrow, founderSignOff, h1, h1xl, layout, money, offerBox, p, pLead, productList, signOff, toText, type EmailItem } from "./layout"
 import { unsubscribeUrl } from "./unsubscribe"
 
 export type Rendered = { subject: string; html: string; text: string; marketing: boolean }
@@ -17,6 +17,17 @@ const cartUrl = (d: D, code?: string) => {
 }
 const PROMISE = "Janoshik-tested purity, tracked Royal Mail dispatch (order before 2pm for same-day dispatch) and free UK delivery over £12."
 const RUO = p("All products are for laboratory research use only. Not for human consumption.", "font-size:12px")
+
+const BFCM_ENDS = "Ends Monday 30 November 2026 at 23:59 UK time. Your code works only on your order. One use. It cannot be combined with other discount codes."
+const bfcmHi = (d: D) => pLead(d.first_name ? `Hi ${esc(d.first_name)},` : "Hi there,")
+const bfcmThanks = (d: D, prior: string, list: string) => pLead(d.has_prior_order ? prior : list)
+const bfcmSubject = (d: D, withName: string, withoutName: string) =>
+  d.first_name ? withName.replace("{n}", String(d.first_name)) : withoutName
+const bfcmCode = (d: D) => String(d.code || "").toUpperCase()
+const bfcmShip = pLead("UK delivery is £3.99, or free from £12. Express is £5.99, or free from £20. Order before 2pm UK time for same-day Royal Mail dispatch.", "font-size:13px;color:#6b6b6b")
+const bfcmRuo = pLead("All products are for laboratory research use only. Not for human consumption.", "font-size:12px;color:#6b6b6b")
+const BFCM_REASON = "You are receiving this because you subscribed to Oxford Research Peptides emails."
+
 
 type Def = { marketing: boolean; /** Abandoned-checkout reminders: send without newsletter consent (still honour unsubscribes). */ checkoutReminder?: boolean; render: (d: D) => { subject: string; body: string; preheader?: string; banner?: string; reason?: string } }
 
@@ -167,6 +178,71 @@ ${p(`It's been a couple of months since your last order, so here's 15% off to we
 ${offerBox({ headline: "15% off entire order", code: "OXFORD15", applyUrl: applyUrl("OXFORD15"), validFrom: d.valid_from })}
 ${button("Shop again", shopUrl(), "gold")}
 ${p(`Questions? Just reply.<br><br>${esc(B.signOff)}<br>${esc(B.signOffRole)}`)}${RUO}</div>`,
+    }),
+  },
+
+
+  "marketing.bfcm_teaser": {
+    marketing: true,
+    render: (d) => ({
+      subject: bfcmSubject(d, "{n}, your 30% code is not on the site. It opens at midnight.", "Your 30% code is not on the site. It opens at midnight."),
+      preheader: "Exclusive to you. Live from 00:00 Friday 27 November. Ends 23:59 Monday 30 November — a hard stop.",
+      banner: "Exclusive  ·  Opens midnight Friday  ·  Ends Monday 23:59",
+      reason: BFCM_REASON,
+      body: `${h1xl("Your 30% off is not on the site.")}${bfcmHi(d)}
+${bfcmThanks(d, "You've ordered from us before. This is my thank you.", "Thank you for being on our list. This is my thank you.")}
+${pLead("This is not a public sale. You will not find this code on the shop for anyone else. It opens at 00:00 UK time on Friday 27 November, and it is finished at 23:59 UK time on Monday 30 November. Miss that window, and the code is gone.")}
+${bfcmLockup(bfcmCode(d), "Your exclusive offer", "Live from 00:00 Friday 27 November. " + BFCM_ENDS)}
+${buttonLeft("Browse the shop", shopUrl(), "navy")}
+${bfcmShip}${founderSignOff()}${bfcmRuo}`,
+    }),
+  },
+
+  "marketing.bfcm_launch": {
+    marketing: true,
+    render: (d) => ({
+      subject: bfcmSubject(d, "{n}, your 30% code is live. After Monday 23:59, it's gone.", "Your 30% code is live. After Monday 23:59, it's gone."),
+      preheader: "One use. Yours only. Ends 23:59 UK time, Monday 30 November.",
+      banner: "Live now  ·  Yours only  ·  Ends Monday 23:59",
+      reason: BFCM_REASON,
+      body: `${h1xl("It's live. After Monday 23:59, it's gone.")}${bfcmHi(d)}
+${bfcmThanks(d, "Thank you for ordering with us. Your 30% off is live right now.", "Thank you for being on our list. Your 30% off is live right now.")}
+${pLead("Nobody else can use this code. One use. It ends at 23:59 UK time on Monday 30 November — a hard stop, not a fake countdown. When that time hits, the code will not work.")}
+${bfcmLockup(bfcmCode(d), "Your exclusive offer", BFCM_ENDS)}
+${buttonLeft("Use my 30% off", applyUrl(bfcmCode(d)), "gold")}
+${bfcmShip}${founderSignOff()}${bfcmRuo}`,
+    }),
+  },
+
+  "marketing.bfcm_reminder": {
+    marketing: true,
+    render: (d) => ({
+      subject: bfcmSubject(d, "{n}, Monday 23:59 is the cut-off. Your 30% code still works.", "Monday 23:59 is the cut-off. Your 30% code still works."),
+      preheader: "It does not end this weekend. It ends 23:59 UK time, Monday 30 November.",
+      banner: "Still live  ·  Cut-off: Monday 30 November, 23:59",
+      reason: BFCM_REASON,
+      body: `${h1xl("Monday 23:59 is the cut-off.")}${bfcmHi(d)}
+${bfcmThanks(d, "Your 30% off still works. Thank you again for being a customer.", "Your 30% off still works. Thank you for being on our list.")}
+${pLead("It does not end today. It does not end tomorrow. It ends at 23:59 UK time on Monday 30 November. After that, your code will not work. There is no extension.")}
+${bfcmLockup(bfcmCode(d), "Your exclusive offer", BFCM_ENDS)}
+${buttonLeft("Use my 30% off", applyUrl(bfcmCode(d)), "gold")}
+${bfcmShip}${founderSignOff()}${bfcmRuo}`,
+    }),
+  },
+
+  "marketing.bfcm_final": {
+    marketing: true,
+    render: (d) => ({
+      subject: bfcmSubject(d, "{n}, your 30% code expires at 23:59 tonight. That's the end.", "Your 30% code expires at 23:59 tonight. That's the end."),
+      preheader: "Last day. After 23:59 UK time tonight, Monday 30 November, the code will not work.",
+      banner: "Last day  ·  Ends tonight at 23:59 UK time",
+      reason: BFCM_REASON,
+      body: `${h1xl("Last day. The code dies at 23:59.")}${bfcmHi(d)}
+${pLead("This is the last day. Your 30% off ends tonight at 23:59 UK time, Monday 30 November. There is no extension. After that, the code is finished.")}
+${bfcmThanks(d, "Thank you for being a customer. If you were going to use it, it's today.", "Thank you for being on our list. If you were going to use it, it's today.")}
+${bfcmLockup(bfcmCode(d), "Your exclusive offer", BFCM_ENDS)}
+${buttonLeft("Use my 30% off today", applyUrl(bfcmCode(d)), "gold")}
+${bfcmShip}${founderSignOff("If you have any questions before 23:59, just reply to this email.")}${bfcmRuo}`,
     }),
   },
 
