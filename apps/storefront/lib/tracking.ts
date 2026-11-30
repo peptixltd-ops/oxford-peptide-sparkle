@@ -7,6 +7,7 @@
 import { getProduct, getVariant, type Product, type Variant } from "./products";
 import type { CheckoutLine } from "./shopify";
 import { tiktokTrack, type TikTokContent } from "@/lib/tiktok";
+import { hasAnalyticsConsent } from "@/lib/consent";
 
 type Item = {
   item_id: string;
@@ -35,7 +36,11 @@ function eventId(name: string) {
 
 function push(payload: Record<string, unknown>) {
   if (typeof window === "undefined") return;
+  if (!hasAnalyticsConsent()) return;
   window.dataLayer = window.dataLayer || [];
+  // Same id under both spellings: the agency GTM currently uses its own Unique Event ID
+  // for Meta browser + CAPI dedup, but eventID is the standard Meta pixel field name.
+  if (typeof payload.event_id === "string" && payload.eventID == null) payload.eventID = payload.event_id;
   // GA4 recommends clearing ecommerce object before pushing a new one
   window.dataLayer.push({ ecommerce: null });
   window.dataLayer.push(payload);

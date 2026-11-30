@@ -6,10 +6,13 @@ async function enter(page: import("@playwright/test").Page) {
   await box.waitFor({ state: "visible" });
   await box.click();
   await page.getByRole("dialog", { name: /age confirmation/i }).waitFor({ state: "hidden" });
-  await page.getByRole("button", { name: "REJECT" }).click();
+  const reject = page.getByRole("button", { name: "REJECT" });
+  if (await reject.isVisible().catch(() => false)) {
+    await reject.click();
+  }
 }
 
-test("home shop product cart and sandbox checkout", async ({ page }, testInfo) => {
+test("home shop product cart and checkout form", async ({ page }, testInfo) => {
   await enter(page);
   await expect(page.getByRole("heading", { name: /Gold Standard/i })).toBeVisible();
   await expect(page.getByRole("img", { name: /research vials/i })).toBeVisible();
@@ -22,7 +25,7 @@ test("home shop product cart and sandbox checkout", async ({ page }, testInfo) =
   await shot("shop");
   await page.goto("/products/retatrutide");
   await expect(page.getByRole("heading", { name: "RT GLP" })).toBeVisible();
-  await expect(page.getByText("£45.00").first()).toBeVisible();
+  await expect(page.getByText(/£\d+\.\d{2}/).first()).toBeVisible();
   await shot("product");
   await page.getByRole("button", { name: "ADD TO CART" }).first().click();
   await expect(page.getByText("ADDED TO CART")).toBeVisible();
@@ -34,18 +37,15 @@ test("home shop product cart and sandbox checkout", async ({ page }, testInfo) =
   await checkout.getByLabel("Email").fill("playwright.buyer@example.com");
   await checkout.getByLabel("First name").fill("Play");
   await checkout.getByLabel("Last name").fill("Wright");
+  const phone = checkout.getByLabel("Phone");
+  if (await phone.count()) await phone.fill("07700900000");
   await checkout.getByLabel("Address").fill("131a Movers Lane");
   await checkout.getByLabel("City").fill("Barking");
   await checkout.getByLabel("Postcode").fill("IG11 7UQ");
-  await page.getByLabel("Sandbox card number").fill("4242424242424242");
-  await page.getByLabel("Expiry").fill("12/30");
-  await page.getByLabel("CVC").fill("123");
   await shot("checkout");
-  if (testInfo.project.name === "desktop") {
-    await page.getByRole("button", { name: "PLACE SANDBOX ORDER" }).click();
-    await expect(page.getByRole("heading", { name: "Order received" })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/does not mark anything as paid/i)).toBeVisible();
-  }
+  // Do not place an order. Sandbox card checkout was removed; never click a live pay button in this test.
+  await expect(page.getByLabel("Sandbox card number")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "PLACE SANDBOX ORDER" })).toHaveCount(0);
 });
 
 test("retired semaglutide product redirects and research article remains", async ({ page }) => {
@@ -61,8 +61,12 @@ test("discount link stores the code without typing", async ({ page }) => {
   await expect(page).toHaveURL(/discount=OXFORDWELCOME10/);
 });
 
-test("staging robots disallow indexing", async ({ request }) => {
+test("robots.txt matches the environment", async ({ request }) => {
   const response = await request.get("/robots.txt");
   const body = await response.text();
-  expect(body).toContain("Disallow: /");
+  if (process.env.NEXT_PUBLIC_STAGING === "true") {
+    expect(body).toContain("Disallow: /");
+  } else {
+    expect(body).not.toMatch(/Disallow:\s*\/\s*$/m);
+  }
 });

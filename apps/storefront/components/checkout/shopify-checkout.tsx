@@ -11,6 +11,8 @@ import { checkDiscount } from "@/lib/discount-code";
 import { PhoneField, isDialCountry, toE164 } from "@/components/checkout/phone-field";
 import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
 import { PAY_BY_BANK_LABEL, payByBankDiscount, previewPayByBank, UK_BANKS } from "@/lib/pay-by-bank";
+import { PUBLIC_BF_PROMO, goodsAfterPublicBfPromo, isPublicBfPromoCode, publicBfPromoDiscount } from "@orp/config/bfcm-public-promo";
+import { usePublicBfPromo } from "@/lib/bfcm-public-promo";
 
 /* Layout and copy follow the live Shopify checkout (checkout.oxfordresearchpeptides.com):
    centred logo bar, white form column, navy order-summary column. Payment is the
@@ -183,22 +185,40 @@ export function FullCheckout() {
   const [card, setCard] = useState("");
   const payOpts = usePaymentOptions();
   const [choice, setChoice] = useChoice(payOpts);
+  const promo = usePublicBfPromo();
   const [code, setCode] = useState("");
   const savedCodeRef = useRef<string>("");
-  useEffect(() => { if (ready && lines.length && savedCodeRef.current) { const c = savedCodeRef.current; savedCodeRef.current = ""; applyCode(c); } }, [ready, lines]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready && lines.length && savedCodeRef.current) { if (promo.active) { savedCodeRef.current = ""; return; } const c = savedCodeRef.current; savedCodeRef.current = ""; applyCode(c); } }, [ready, lines, promo.active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!promo.active) return;
+    savedCodeRef.current = "";
+    if (codeQuote && !isPublicBfPromoCode(codeQuote.code)) setCodeQuote(null);
+  }, [promo.active]); // eslint-disable-line react-hooks/exhaustive-deps
   const [codeQuote, setCodeQuote] = useState<{ code: string; discount: number } | null>(null);
   const [codeMsg, setCodeMsg] = useState("");
   const [codePending, setCodePending] = useState(false);
   async function applyCode(raw = code) {
     const c = String(raw || "").trim().toUpperCase();
     if (!c) return;
+    if (promo.active && isPublicBfPromoCode(c)) {
+      setCodeMsg("");
+      setCode("");
+      return;
+    }
     setCodePending(true); setCodeMsg("");
     try {
       const q = await checkDiscount(c, lines);
+      if (promo.active) {
+        // Server should have rejected this; never replace the automatic 30%.
+        setCodeMsg(promo.rejectMessage);
+        setCode("");
+        return;
+      }
       setCodeQuote(q); setCode(q.code);
       try { localStorage.setItem("orp_discount", JSON.stringify({ code: q.code, expires: Date.now() + 2592000000 })); } catch { /* ignore */ }
     } catch (err) {
-      setCodeQuote(null); setCodeMsg(err instanceof Error ? err.message : "Code not valid");
+      if (!promo.active) setCodeQuote(null);
+      setCodeMsg(err instanceof Error ? err.message : "Code not valid");
     } finally { setCodePending(false); }
   }
   const [error, setError] = useState("");
@@ -218,15 +238,21 @@ export function FullCheckout() {
     } catch { /* ignore */ }
   }, []);
 
-  const base = useMemo(() => buildNiftiPaySummary(lines, 0), [lines]);
+  const base = useMemo(() => buildNiftiPaySummary(lines, 0, { skipBacOffer: promo.active }), [lines, promo.active]);
   const hasAddress = Boolean(v.address1 && v.city && v.postcode);
+  const promoOff = promo.active ? publicBfPromoDiscount(base.subtotal) : 0;
+  const goodsForShip = promo.active ? goodsAfterPublicBfPromo(base.subtotal) : base.subtotal;
   let shipping: number | null = null;
   let shipErr = "";
-  try { shipping = niftiPayShipping(base.subtotal, v.country, method); } catch (e) { shipErr = e instanceof Error ? e.message : "Unavailable"; }
+  try { shipping = niftiPayShipping(goodsForShip, v.country, method, { publicPromo: promo.active }); } catch (e) { shipErr = e instanceof Error ? e.message : "Unavailable"; }
   if (v.country === "NO") shipErr = "Shipping to Norway is not available.";
-  const baseSummary = buildNiftiPaySummary(lines, hasAddress && shipping !== null ? shipping : 0);
+  const baseSummary = buildNiftiPaySummary(lines, hasAddress && shipping !== null ? shipping : 0, { skipBacOffer: promo.active });
   // A valid code replaces the automatic bac water offer (codes don't combine), same as the server.
-  const priced = codeQuote ? { ...baseSummary, discounts: [{ label: `Discount (${codeQuote.code})`, amount: codeQuote.discount }],
+  // While BLACKFRIDAY30 is on, it is shown automatically and other codes cannot replace it.
+  const priced = promo.active
+    ? { ...baseSummary, discounts: [{ label: PUBLIC_BF_PROMO.label, amount: promoOff }],
+      total: Math.round((Math.max(0, baseSummary.subtotal - promoOff) + baseSummary.shipping) * 100) / 100 }
+    : codeQuote ? { ...baseSummary, discounts: [{ label: `Discount (${codeQuote.code})`, amount: codeQuote.discount }],
     total: Math.round((Math.max(0, baseSummary.subtotal - codeQuote.discount) + baseSummary.shipping) * 100) / 100 } : baseSummary;
   const otherOff = priced.discounts.reduce((sum, d) => sum + d.amount, 0);
   const bankOff = choice === "wallid" ? payByBankDiscount(Math.max(0, priced.subtotal - otherOff)) : 0;
@@ -246,7 +272,7 @@ export function FullCheckout() {
     trackAddPaymentInfo(lines, stepExtras);
     try {
       const customer = { first_name: v.first, last_name: v.last, name: `${v.first} ${v.last}`.trim(), email: v.email, phone: phoneE164, address1: v.address1, address2: v.address2, city: v.city, postcode: v.postcode, country: v.country };
-      const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: [...codes, ...(codeQuote ? [codeQuote.code] : [])] }) });
+      const prep = await fetch("/api/checkout/prepare", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines, customer, shippingMethod: method, discountCodes: promo.active ? [PUBLIC_BF_PROMO.code] : [...codes, ...(codeQuote ? [codeQuote.code] : [])] }) });
       const p = await prep.json();
       if (!prep.ok) throw new Error(p.error || "Could not prepare your order.");
       const d = await pay(p.cart_id, choice, card);
@@ -306,7 +332,7 @@ export function FullCheckout() {
             ) : (
               <div className="sc-options">
                 {(["standard", "express"] as const).map((m) => {
-                  const amt = niftiPayShipping(base.subtotal, "GB", m);
+                  const amt = niftiPayShipping(goodsForShip, "GB", m, { publicPromo: promo.active });
                   return (
                     <label key={m} className={`sc-option ${method === m ? "sc-option-on" : ""}`}>
                       <input type="radio" name="shipping" checked={method === m} onChange={() => setMethod(m)} />

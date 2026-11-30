@@ -51,6 +51,8 @@ export type TrackedSend = {
   email: string
   ref_id?: string
   data: Record<string, unknown>
+  /** Honour opt-outs only; do not require a prior marketing opt-in. */
+  optOutOnly?: boolean
 }
 
 /**
@@ -68,8 +70,9 @@ export async function sendOnce(container: MedusaContainer, s: TrackedSend): Prom
   if (existing && attempts >= 3) return "duplicate"
 
   // Abandoned-checkout reminders: anyone who entered an email at checkout, unless they unsubscribed.
-  // Other marketing (newsletter, abandoned cart, day-25, day-60) still needs an explicit opt-in.
-  const gate = isCheckoutReminderTemplate(s.template)
+  // Other marketing still needs an explicit opt-in, unless the caller set optOutOnly
+  // (used only for the user-approved BFCM buyer-union send).
+  const gate = s.optOutOnly || isCheckoutReminderTemplate(s.template)
     ? await isUnsubscribed(container, email)
     : isMarketingTemplate(s.template)
       ? await hasMarketingConsent(container, email)

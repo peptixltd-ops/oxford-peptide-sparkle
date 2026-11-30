@@ -13,10 +13,13 @@ import { hasMarketingConsent, sendOnce } from "../lib/email/send"
  *   BFCM_SEND_MODE=test-info npx medusa exec ./src/scripts/send-bfcm-2026.ts
  *
  *   # customer send — only if the user has given a final go
- *   BFCM_SEND_MODE=live BFCM_TEMPLATE=marketing.bfcm_teaser npx medusa exec ./src/scripts/send-bfcm-2026.ts
+ *   BFCM_SEND_MODE=live BFCM_TEMPLATE=marketing.bfcm_launch BFCM_LIVE_CONFIRM=YES-SEND-TO-CUSTOMERS \
+ *     BFCM_OPT_OUT_ONLY=1 BFCM_THROTTLE_MS=300 npx medusa exec ./src/scripts/send-bfcm-2026.ts
  *
  * Live mode also requires BFCM_LIVE_CONFIRM=YES-SEND-TO-CUSTOMERS. Do not set that
  * unless the user has approved this specific send.
+ * BFCM_OPT_OUT_ONLY=1 still honours unsubscribes/suppressions but does not require
+ * a prior marketing opt-in (approved buyer-union send only).
  */
 
 const CODES_PATH = process.env.BFCM_CODES_PATH || "/opt/orp/secrets/bfcm-2026-codes.json"
@@ -38,9 +41,42 @@ function loadMapping(): Mapping {
 async function personalisation(pg: any, email: string) {
   const customers = await pg("customer").whereRaw("lower(btrim(email)) = ?", [email]).whereNull("deleted_at").select("first_name", "id")
   const first = (customers as any[]).map((c) => String(c.first_name || "").trim()).find(Boolean) || undefined
-  const ordered = await pg("order").whereRaw("lower(btrim(email)) = ?", [email]).where({ status: "completed" }).whereNull("deleted_at").count("id as n").first()
-  const n = Number((ordered as any)?.n || (ordered as any)?.count || 0)
+  const ordered = await pg.raw(
+    `SELECT count(*)::int AS n
+       FROM "order" o
+       LEFT JOIN order_payment_collection opc ON opc.order_id = o.id AND opc.deleted_at IS NULL
+       LEFT JOIN payment p ON p.payment_collection_id = opc.payment_collection_id AND p.deleted_at IS NULL
+       LEFT JOIN payment_collection pc ON pc.id = opc.payment_collection_id AND pc.deleted_at IS NULL
+      WHERE o.deleted_at IS NULL
+        AND lower(btrim(o.email)) = ?
+        AND (
+          o.status = 'completed'
+          OR upper(coalesce(o.metadata->>'shopify_financial_status','')) IN ('PAID','PARTIALLY_PAID','PARTIALLY_REFUNDED','REFUNDED')
+          OR p.captured_at IS NOT NULL
+          OR coalesce(pc.captured_amount,0) > 0
+        )`,
+    [email],
+  ).then((r: any) => (r.rows || r)[0])
+  const n = Number(ordered?.n || 0)
   return { first_name: first, has_prior_order: n > 0 }
+}
+
+const TEST_DOMAIN = /@(example|mailinator|guerrillamail|blackhatstrategy|oxfordresearchpeptides)\.com$|@example\.invalid$/i
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function isConsented(pg: any, email: string) {
+  const row = await pg.raw(
+    `SELECT exists(
+        SELECT 1 FROM customer
+         WHERE deleted_at IS NULL AND lower(btrim(email)) = ? AND upper(coalesce(metadata->>'email_marketing_state','')) = 'SUBSCRIBED'
+        UNION
+        SELECT 1 FROM subscriber
+         WHERE deleted_at IS NULL AND (source IS NULL OR source <> 'staging-test') AND lower(btrim(email)) = ?
+      ) AS ok`,
+    [email, email],
+  ).then((r: any) => (r.rows || r)[0])
+  return Boolean(row?.ok)
 }
 
 export default async function sendBfcm({ container }: ExecArgs) {
@@ -66,7 +102,7 @@ export default async function sendBfcm({ container }: ExecArgs) {
     const notification = container.resolve(Modules.NOTIFICATION) as any
     const results: Record<string, string> = {}
     for (const [key, template] of Object.entries(TEMPLATES)) {
-      const sendKey = `bfcm-2026:test-info:${key}`
+      const sendKey = `bfcm-2026:test-info-v5:${key}`
       await notification.createNotifications({
         to: row.email,
         channel: "email",
@@ -96,27 +132,63 @@ export default async function sendBfcm({ container }: ExecArgs) {
 
   if (mode !== "live") throw new Error(`Unknown BFCM_SEND_MODE=${mode}`)
 
+  const optOutOnly = process.env.BFCM_OPT_OUT_ONLY === "1"
+  const throttleMs = Math.max(0, Number(process.env.BFCM_THROTTLE_MS || 300))
   const step = template.replace("marketing.bfcm_", "")
   let sent = 0, skipped = 0, failed = 0, duplicate = 0
+  let sentConsented = 0, sentBuyerNoConsent = 0
+  let quotaStreak = 0
+  const skipReasons: Record<string, number> = {}
   for (const row of mapping.audience) {
-    const gate = await hasMarketingConsent(container, row.email)
-    if (!gate.ok) {
+    const email = String(row.email || "").trim().toLowerCase()
+    if (!email || TEST_DOMAIN.test(email)) {
       skipped++
+      skipReasons.test_or_internal = (skipReasons.test_or_internal || 0) + 1
       continue
     }
-    const persona = await personalisation(pg, row.email)
+    if (!optOutOnly) {
+      const gate = await hasMarketingConsent(container, email)
+      if (!gate.ok) {
+        skipped++
+        skipReasons[gate.reason || "no_consent"] = (skipReasons[gate.reason || "no_consent"] || 0) + 1
+        continue
+      }
+    }
+    const persona = await personalisation(pg, email)
+    const consented = await isConsented(pg, email)
     const status = await sendOnce(container, {
-      key: `bfcm-2026:${step}:${row.email}`,
+      key: `bfcm-2026:${step}:${email}`,
       flow: "bfcm-2026",
       template,
-      email: row.email,
+      email,
+      optOutOnly,
       data: { code: row.code, first_name: persona.first_name, has_prior_order: persona.has_prior_order },
     })
-    if (status === "sent") sent++
-    else if (status === "skipped") skipped++
-    else if (status === "duplicate") duplicate++
-    else failed++
+    if (status === "sent") {
+      sent++
+      if (consented) sentConsented++
+      else sentBuyerNoConsent++
+      quotaStreak = 0
+    } else if (status === "skipped") {
+      skipped++
+      skipReasons.sendonce_skipped = (skipReasons.sendonce_skipped || 0) + 1
+    } else if (status === "duplicate") duplicate++
+    else {
+      failed++
+      const reasonRow = await pg("email_send").where({ key: `bfcm-2026:${step}:${email}` }).select("reason").first()
+      const reason = String(reasonRow?.reason || "")
+      if (/daily email sending quota|daily_quota_exceeded/i.test(reason)) {
+        quotaStreak++
+        if (quotaStreak >= 3) {
+          skipReasons.aborted_daily_quota = (skipReasons.aborted_daily_quota || 0) + 1
+          logger.warn("[bfcm] aborting live send: Resend daily quota exceeded")
+          break
+        }
+      } else quotaStreak = 0
+    }
+    if (throttleMs) await sleep(throttleMs)
   }
-  logger.info(`[bfcm] ${template} sent=${sent} skipped=${skipped} duplicate=${duplicate} failed=${failed}`)
-  console.log(`live ${template} sent=${sent} skipped=${skipped} duplicate=${duplicate} failed=${failed}`)
+  const summary = { template, sent, skipped, duplicate, failed, sent_consented: sentConsented, sent_buyer_without_consent: sentBuyerNoConsent, skip_reasons: skipReasons, throttle_ms: throttleMs, opt_out_only: optOutOnly }
+  logger.info(`[bfcm] ${JSON.stringify(summary)}`)
+  console.log(`live ${JSON.stringify(summary)}`)
 }

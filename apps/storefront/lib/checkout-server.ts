@@ -1,6 +1,7 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { medusa, listProducts, quoteShipping, getRegionId } from "@/lib/medusa";
 import { PAY_BY_BANK_CODE } from "@/lib/pay-by-bank";
+import { PUBLIC_BF_PROMO, isPublicBfPromoCode, previewSecretValid, publicBfPromoActive, resolvePublicBfPromoMode } from "@orp/config/bfcm-public-promo";
 
 export type CheckoutLineIn = { merchandiseId: string; quantity: number };
 export type CustomerIn = {
@@ -9,7 +10,7 @@ export type CustomerIn = {
 };
 
 type Cart = {
-  id: string; email?: string; item_subtotal?: number; subtotal?: number; total?: number; discount_total?: number; shipping_total?: number;
+  id: string; email?: string; item_subtotal?: number; item_total?: number; subtotal?: number; total?: number; discount_total?: number; shipping_total?: number;
   items?: Array<{ id: string; title: string; variant_title?: string; product_handle?: string; thumbnail?: string; quantity: number; unit_price: number }>;
   shipping_methods?: Array<{ name: string; amount: number }>;
   shipping_address?: Record<string, string | null>;
@@ -17,6 +18,13 @@ type Cart = {
 };
 
 const CART_FIELDS = "*items,*promotions,*shipping_methods,*shipping_address";
+
+function storefrontPromoActive() {
+  const mode = resolvePublicBfPromoMode();
+  const preview = mode === "preview" && previewSecretValid(process.env.BFCM_PUBLIC_PROMO_PREVIEW_SECRET, process.env);
+  return publicBfPromoActive({ mode, preview });
+}
+
 
 function splitName(c: CustomerIn) {
   if (c.last_name) return { first: c.first_name || "", last: c.last_name };
@@ -52,12 +60,22 @@ export async function prepareCart(input: { lines: CheckoutLineIn[]; customer: Cu
   };
   await medusa(`/store/carts/${cartId}`, { method: "POST", body: { email: input.customer.email, shipping_address: address, billing_address: address } });
   // Codes don't combine (same as live): only one is applied, the most recently entered (typed beats saved).
-  const all = (input.codes || []).filter(Boolean).map((c) => String(c).trim().toUpperCase()).filter((c) => c !== PAY_BY_BANK_CODE);
-  const codes = all.length ? [all[all.length - 1]] : [];
-  if (codes.length) await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: codes } }).catch(() => undefined);
+  // While the public Black Friday offer is on, BLACKFRIDAY30 is applied automatically and
+  // any other customer code is ignored so it cannot stack.
+  const promoOn = storefrontPromoActive();
+  if (promoOn) {
+    await medusa(`/store/orp/public-promo`, { method: "POST", body: { cart_id: cartId } }).catch(() => undefined);
+  } else {
+    const all = (input.codes || []).filter(Boolean).map((c) => String(c).trim().toUpperCase()).filter((c) => c !== PAY_BY_BANK_CODE);
+    const codes = all.length ? [all[all.length - 1]] : [];
+    if (codes.length) await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: codes } }).catch(() => undefined);
+  }
   const current = await medusa<{ cart: Cart }>(`/store/carts/${cartId}?fields=${CART_FIELDS}`);
-  const subtotal = Number(current.cart.item_subtotal ?? current.cart.subtotal ?? 0);
-  const quote = quoteShipping(subtotal, country, country === "GB" ? input.method : "international");
+  const appliedPublic = (current.cart.promotions || []).some((p) => isPublicBfPromoCode(p.code));
+  const subtotal = appliedPublic
+    ? Number(current.cart.item_total ?? Math.max(0, Number(current.cart.item_subtotal ?? 0) - Number(current.cart.discount_total ?? 0)))
+    : Number(current.cart.item_subtotal ?? current.cart.subtotal ?? 0);
+  const quote = quoteShipping(subtotal, country, country === "GB" ? input.method : "international", { publicPromo: appliedPublic });
   const options = await medusa<{ shipping_options: Array<{ id: string; name: string }> }>(`/store/shipping-options?cart_id=${cartId}`);
   const want = quote.method === "international" ? "international" : quote.method;
   const option = (options.shipping_options || []).find((o) => o.name.toLowerCase().includes(want));
@@ -132,6 +150,7 @@ export async function finalizeCart(cartId: string) {
 export async function quoteDiscount(lines: CheckoutLineIn[], rawCode: string) {
   const code = String(rawCode || "").trim().toUpperCase();
   if (code === PAY_BY_BANK_CODE) throw new Error("This saving is applied automatically when you choose Pay by bank.");
+  if (storefrontPromoActive() && !isPublicBfPromoCode(code)) throw new Error(PUBLIC_BF_PROMO.rejectMessage);
   if (!/^[A-Z0-9_-]{1,40}$/.test(code)) throw new Error("Enter a valid discount code.");
   const valid = (lines || []).filter((l) => l && l.merchandiseId && l.quantity > 0);
   if (!valid.length) throw new Error("Add something to your basket first.");

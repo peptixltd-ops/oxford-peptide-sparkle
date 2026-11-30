@@ -117,7 +117,7 @@ export const products: Product[] = [
     img: vialRetatrutide,
     accent: "#1d4f8a",
     description: "Triple agonist research peptide (GLP-1 / GIP / glucagon receptor ligand). Lyophilised powder supplied in a sealed vial for in-vitro laboratory research only.",
-    variants: [v("10mg", 45), v("20mg", 72), v("30mg", 95), v("40mg", 108), v("50mg", 122), v("60mg", 135)],
+    variants: [v("10mg", 50), v("20mg", 70), v("30mg", 85), v("40mg", 110), v("50mg", 130), v("60mg", 150)],
   },
   {
     slug: "tirzepatide",
@@ -126,7 +126,7 @@ export const products: Product[] = [
     img: vialTirzepatide,
     accent: "#a37423",
     description: "Dual GIP / GLP-1 receptor ligand reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 45), v("15mg", 54), v("20mg", 63), v("30mg", 77), v("40mg", 90), v("50mg", 104), v("60mg", 113)],
+    variants: [v("10mg", 47), v("15mg", 54), v("20mg", 63), v("30mg", 77), v("40mg", 93), v("50mg", 116), v("60mg", 140)],
   },
   {
     slug: "ghk-cu",
@@ -144,7 +144,7 @@ export const products: Product[] = [
     img: vialMotsc,
     accent: "#1d4f8a",
     description: "Mitochondrial-derived peptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 23), v("40mg", 72)],
+    variants: [v("10mg", 25), v("40mg", 80)],
   },
   {
     slug: "bacteriostatic-water",
@@ -153,7 +153,7 @@ export const products: Product[] = [
     img: vialBacWater,
     accent: "#9aa0a6",
     description: "Sterile bacteriostatic water (3 mL) for laboratory reconstitution of lyophilised peptides.",
-    variants: [v("3mL", 6), v("10mL", 7)],
+    variants: [v("3mL", 6), v("10mL", 8)],
   },
   {
     slug: "nad",
@@ -162,7 +162,7 @@ export const products: Product[] = [
     img: vialNad,
     accent: "#7a1f2b",
     description: "Nicotinamide adenine dinucleotide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("500mg", 60), v("1000mg", 99)],
+    variants: [v("500mg", 63), v("1000mg", 99)],
   },
   {
     slug: "bpc-tb500",
@@ -180,7 +180,7 @@ export const products: Product[] = [
     img: vialIpamorelin,
     accent: "#5a3a8a",
     description: "Selective GHSR ligand reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 41)],
+    variants: [v("10mg", 55)],
   },
   {
     slug: "selank",
@@ -189,7 +189,7 @@ export const products: Product[] = [
     img: vialSelank,
     accent: "#1f6b6b",
     description: "Synthetic heptapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 22)],
+    variants: [v("10mg", 30)],
   },
   {
     slug: "tesamorelin",
@@ -207,7 +207,7 @@ export const products: Product[] = [
     img: vialKlow,
     accent: "#7a1f2b",
     description: "Multi-peptide research blend (KPV, LL-37, GHK-Cu, TB-500). Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("80mg-blend", 50, "80mg blend")],
+    variants: [v("80mg-blend", 110, "80mg blend")],
   },
   {
     slug: "glow",
@@ -225,7 +225,7 @@ export const products: Product[] = [
     img: vialTb500,
     accent: "#5a3a8a",
     description: "Thymosin Beta-4 fragment reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 23)],
+    variants: [v("10mg", 30)],
   },
   {
     slug: "igf-lr3",
@@ -234,7 +234,7 @@ export const products: Product[] = [
     img: vialIgfLr3,
     accent: "#a37423",
     description: "Long Arg3 IGF-1 analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("0.1mg", 25), v("1mg", 68)],
+    variants: [v("0.1mg", 25), v("1mg", 85)],
   },
   {
     slug: "cagrilintide",
@@ -243,7 +243,7 @@ export const products: Product[] = [
     img: vialCagrilintide,
     accent: "#1d4f8a",
     description: "Long-acting amylin analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("5mg", 41), v("10mg", 50)],
+    variants: [v("5mg", 41), v("10mg", 67)],
   },
   {
     slug: "ss-31",
@@ -252,7 +252,7 @@ export const products: Product[] = [
     img: vialSs31,
     accent: "#7a1f2b",
     description: "Mitochondria-targeted tetrapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 55), v("50mg", 108)],
+    variants: [v("10mg", 55), v("50mg", 120)],
   },
   {
     slug: "pt-141",
@@ -261,7 +261,7 @@ export const products: Product[] = [
     img: vialPt141,
     accent: "#1f6b6b",
     description: "Melanocortin receptor ligand reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 27)],
+    variants: [v("10mg", 40)],
   },
   {
     slug: "semax",
@@ -270,7 +270,7 @@ export const products: Product[] = [
     img: vialSemax,
     accent: "#5a3a8a",
     description: "Synthetic ACTH(4-10) analogue reference peptide. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("10mg", 27), v("30mg", 41)],
+    variants: [v("10mg", 29), v("30mg", 55)],
   },
   {
     slug: "bpc-157",
@@ -279,7 +279,7 @@ export const products: Product[] = [
     img: vialBpc157,
     accent: "#5a3a8a",
     description: "Synthetic pentadecapeptide reference standard. Lyophilised powder for in-vitro laboratory research only.",
-    variants: [v("5mg", 11), v("10mg", 18)],
+    variants: [v("5mg", 15), v("10mg", 23)],
   },
   {
     slug: "eloralintide",

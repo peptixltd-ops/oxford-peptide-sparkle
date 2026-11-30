@@ -8,32 +8,32 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 45.0,
+        "price": 50,
         "label": "10mg"
       },
       {
         "id": "20mg",
-        "price": 72.0,
+        "price": 70,
         "label": "20mg"
       },
       {
         "id": "30mg",
-        "price": 95.0,
+        "price": 85,
         "label": "30mg"
       },
       {
         "id": "40mg",
-        "price": 108.0,
+        "price": 110,
         "label": "40mg"
       },
       {
         "id": "50mg",
-        "price": 122.0,
+        "price": 130,
         "label": "50mg"
       },
       {
         "id": "60mg",
-        "price": 135.0,
+        "price": 150,
         "label": "60mg"
       }
     ]
@@ -47,7 +47,7 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 45.0,
+        "price": 47,
         "label": "10mg"
       },
       {
@@ -67,17 +67,17 @@
       },
       {
         "id": "40mg",
-        "price": 90.0,
+        "price": 93,
         "label": "40mg"
       },
       {
         "id": "50mg",
-        "price": 104.0,
+        "price": 116,
         "label": "50mg"
       },
       {
         "id": "60mg",
-        "price": 113.0,
+        "price": 140,
         "label": "60mg"
       }
     ]
@@ -110,12 +110,12 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 23.0,
+        "price": 25,
         "label": "10mg"
       },
       {
         "id": "40mg",
-        "price": 72.0,
+        "price": 80,
         "label": "40mg"
       }
     ]
@@ -134,7 +134,7 @@
       },
       {
         "id": "10mL",
-        "price": 7.0,
+        "price": 8,
         "label": "10mL"
       }
     ]
@@ -148,7 +148,7 @@
     "variants": [
       {
         "id": "500mg",
-        "price": 60,
+        "price": 63,
         "label": "500mg"
       },
       {
@@ -186,7 +186,7 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 41.0,
+        "price": 55,
         "label": "10mg"
       }
     ]
@@ -200,7 +200,7 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 22.0,
+        "price": 30,
         "label": "10mg"
       }
     ]
@@ -233,7 +233,7 @@
     "variants": [
       {
         "id": "80mg-blend",
-        "price": 50.0,
+        "price": 110,
         "label": "80mg blend"
       }
     ]
@@ -260,7 +260,7 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 23.0,
+        "price": 30,
         "label": "10mg"
       }
     ]
@@ -279,7 +279,7 @@
       },
       {
         "id": "1mg",
-        "price": 68,
+        "price": 85,
         "label": "1mg"
       }
     ]
@@ -298,7 +298,7 @@
       },
       {
         "id": "10mg",
-        "price": 50.0,
+        "price": 67,
         "label": "10mg"
       }
     ]
@@ -317,7 +317,7 @@
       },
       {
         "id": "50mg",
-        "price": 108,
+        "price": 120,
         "label": "50mg"
       }
     ]
@@ -331,7 +331,7 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 27.0,
+        "price": 40,
         "label": "10mg"
       }
     ]
@@ -345,12 +345,12 @@
     "variants": [
       {
         "id": "10mg",
-        "price": 27.0,
+        "price": 29,
         "label": "10mg"
       },
       {
         "id": "30mg",
-        "price": 41.0,
+        "price": 55,
         "label": "30mg"
       }
     ]
@@ -364,12 +364,12 @@
     "variants": [
       {
         "id": "5mg",
-        "price": 11.0,
+        "price": 15,
         "label": "5mg"
       },
       {
         "id": "10mg",
-        "price": 18.0,
+        "price": 23,
         "label": "10mg"
       }
     ]

@@ -18,6 +18,8 @@ import { startNiftiPayCheckout } from "@/lib/niftipay-client";
 import { DiscountCodeBox } from "@/components/discount-code-box";
 import { CART_PROMOTION, cartPromotionDiscount, useCartPromotion } from "@/lib/cart-promotion";
 import { niftiPayShipping } from "@/lib/niftipay-shipping";
+import { usePublicBfPromo } from "@/lib/bfcm-public-promo";
+import { cartShippingNote } from "@/lib/shipping-policy-copy";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { Button } from "@/components/ui/button";
 import { BacWaterUpsell } from "@/components/bac-water-upsell";
@@ -43,6 +45,7 @@ function CartPage() {
   const { items, setQty, remove, clear } = useCart();
   const [loading, setLoading] = useState(false);
   const promotionActive = useCartPromotion();
+  const publicPromo = usePublicBfPromo();
   const [outsideUK, setOutsideUK] = useState(false);
 
   useEffect(() => {
@@ -161,7 +164,7 @@ function CartPage() {
                 <div className="space-y-3 text-sm border-b border-border pb-4 mb-4">
                   <div className="flex justify-between"><span>Subtotal</span><span>{fmt(subtotal)}</span></div>
                   <div className="flex justify-between"><span>Shipping</span><span className="font-semibold">{shipping === 0 ? "Free" : fmt(shipping)}</span></div>
-                  <p className="text-[11px] text-muted-foreground">UK Standard (Tracked 24): £3.99, free from £12. UK Express (priority): £5.99, free from £20. International delivery: flat £15.</p>
+                  <p className="text-[11px] text-muted-foreground">{cartShippingNote(publicPromo.active)}</p>
                   <p className="text-[11px] text-muted-foreground">Next working day delivery (Tracked 24)</p>
                   {promotionActive && (
                     <div className="flex justify-between text-gold"><span>{CART_PROMOTION.code} – {CART_PROMOTION.percent}% off applied</span><span className="font-semibold">-{fmt(promotionDiscount)}</span></div>

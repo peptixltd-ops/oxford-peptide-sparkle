@@ -1,8 +1,8 @@
 /** Keep in sync with packages/config/shipping.mjs. Amounts are major GBP units. */
 
-const FREE_FROM = { standard: 12, express: 20 } as const
+const FREE_FROM = { standard: 15, express: 15 } as const
 
-export function quoteShipping(subtotal: number, country: string, method = "standard") {
+export function quoteShipping(subtotal: number, country: string, method = "standard", opts: { publicPromo?: boolean } = {}) {
   const code = String(country || "").trim().toUpperCase()
   const goods = Number(subtotal)
   if (!Number.isFinite(goods) || goods < 0) throw new Error("A valid goods subtotal is required to quote shipping.")
@@ -13,6 +13,14 @@ export function quoteShipping(subtotal: number, country: string, method = "stand
     return { country: code, method: "international", amount: 15, label: "International Shipping" }
   }
   const selected = method === "express" ? "express" : "standard"
+  // Public Black Friday: only the UK Standard paid rate changes (£4.99).
+  // Free-from is £15 for Standard and Express, always. International stays a flat £15.
+  // `subtotal` should already be goods AFTER 30% and BEFORE Pay by bank when the promo is on the cart.
+  if (opts.publicPromo && selected === "standard") {
+    const freeFrom = FREE_FROM.standard
+    const amount = goods >= freeFrom ? 0 : 4.99
+    return { country: code, method: selected, amount, label: amount === 0 ? `UK Standard (free from £${freeFrom})` : "UK Standard" }
+  }
   const paid = selected === "standard" ? 3.99 : 5.99
   const amount = goods >= FREE_FROM[selected] ? 0 : paid
   const label = selected === "standard" ? "UK Standard" : "UK Express"

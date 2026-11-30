@@ -1,9 +1,9 @@
-"use client";
+import { ShippingPolicyPage } from "@/views/shipping-policy";
+import { publicBfPromoActive, resolvePublicBfPromoMode } from "@orp/config/bfcm-public-promo";
 
-import { Route } from "@/views/shipping-policy";
+export const dynamic = "force-dynamic";
 
 export default function Page() {
-  const Screen = Route.component;
-  if (!Screen) return null;
-  return <Screen />;
+  const initialPromoActive = publicBfPromoActive({ mode: resolvePublicBfPromoMode() });
+  return <ShippingPolicyPage initialPromoActive={initialPromoActive} />;
 }

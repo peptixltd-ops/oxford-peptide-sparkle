@@ -9,6 +9,7 @@
     "./catalogue": "./catalogue.json",
     "./catalogue.json": "./catalogue.json",
     "./research-index.json": "./research-index.json",
-    "./discounts": "./discounts.mjs"
+    "./discounts": "./discounts.mjs",
+    "./bfcm-public-promo": "./bfcm-public-promo.mjs"
   }
 }

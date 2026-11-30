@@ -2,24 +2,23 @@
 import { useEffect, useState } from "react";
 import { Link } from "@/shims/router";
 import { tiktokSetConsent } from "@/lib/tiktok";
+import { COOKIE_CONSENT_KEY, setCookieConsent } from "@/lib/consent";
 import { useCart } from "@/lib/cart";
 import { setOverlayOpen } from "@/lib/overlays";
-
-const KEY = "orp_cookie_consent_v1";
 
 export function CookieBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(KEY)) setVisible(true);
+      if (!localStorage.getItem(COOKIE_CONSENT_KEY)) setVisible(true);
     } catch {
       /* ignore */
     }
   }, []);
 
   const set = (value: "accepted" | "rejected") => {
-    try { localStorage.setItem(KEY, value); } catch { /* ignore */ }
+    setCookieConsent(value);
     tiktokSetConsent(value);
     setVisible(false);
   };

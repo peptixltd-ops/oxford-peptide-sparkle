@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
 import { restrictDeliveryAdmin } from '../lib/restricted-admin'
 import { requirePhoneOnAddressUpdate, requirePhoneOnComplete } from '../lib/require-phone'
 import { BFCM_MISMATCH, boundEmailForCode, emailsMatch, isBfcmCode, normEmail } from '../lib/bfcm-codes'
+import { isPublicBfPromoCode, PUBLIC_BF_PROMO_CODE, PUBLIC_BF_REJECT, publicBfPromoActiveFromRequest } from '../lib/bfcm-public-promo'
 
 /**
  * Customer discount codes are non-stackable: a cart may carry one customer
@@ -15,6 +16,21 @@ const isCustomerCode = (c: string) => c && c !== PAY_BY_BANK_CODE
 async function oneCodePerCart(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   const codes = ((req.body as { promo_codes?: string[] })?.promo_codes || []).map((c) => String(c).toUpperCase())
   const incoming = codes.filter(isCustomerCode)
+  const promoLive = publicBfPromoActiveFromRequest(req)
+  // While the public Black Friday offer is on, other codes (including personal
+  // BLACKFRIDAY- codes) are refused so they never combine. Typing BLACKFRIDAY30
+  // itself is allowed and does not double up.
+  if (promoLive) {
+    const others = incoming.filter((c) => !isPublicBfPromoCode(c))
+    if (others.length) {
+      res.status(400).json({ type: 'invalid_data', message: PUBLIC_BF_REJECT, code: 'bfcm_public_no_stack' })
+      return
+    }
+  } else if (incoming.some(isPublicBfPromoCode)) {
+    // Flag is off (or preview request has no secret): do not honour a typed BLACKFRIDAY30.
+    res.status(400).json({ type: 'invalid_data', message: `"${PUBLIC_BF_PROMO_CODE}" isn't a valid discount code.` })
+    return
+  }
   if (incoming.length > 1) {
     res.status(400).json({ type: 'invalid_data', message: 'Only one discount code can be used per order.' })
     return
@@ -23,6 +39,9 @@ async function oneCodePerCart(req: MedusaRequest, res: MedusaResponse, next: Med
   const { data } = await query.graph({ entity: 'cart', fields: ['id', 'promotions.code', 'promotions.is_automatic'], filters: { id: req.params.id } })
   const applied = ((data[0] as any)?.promotions || []).filter((p: any) => p?.code && !p.is_automatic && isCustomerCode(String(p.code).toUpperCase())).map((p: any) => String(p.code).toUpperCase())
   if (incoming.length && applied.length && !applied.includes(incoming[0])) {
+    if (promoLive && isPublicBfPromoCode(incoming[0])) {
+      return next() // public offer replaces any leftover customer code; never stacks
+    }
     res.status(400).json({ type: 'invalid_data', message: `Only one discount code can be used per order. Remove ${applied[0]} first.` })
     return
   }

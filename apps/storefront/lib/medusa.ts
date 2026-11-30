@@ -34,6 +34,8 @@ export async function medusa<T = Record<string, unknown>>(path: string, init: Me
     "content-type": "application/json",
     "x-publishable-api-key": publishable,
   };
+  const previewSecret = process.env.BFCM_PUBLIC_PROMO_PREVIEW_SECRET;
+  if (previewSecret) headers["x-orp-bfcm-preview"] = previewSecret;
   if (init.token) headers.authorization = `Bearer ${init.token}`;
   const response = await fetch(`${backend}${path}`, {
     method: init.method || "GET",

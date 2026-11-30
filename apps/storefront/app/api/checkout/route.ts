@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { medusa, quoteShipping } from "@/lib/medusa";
+import { isPublicBfPromoCode } from "@orp/config/bfcm-public-promo";
 
 /**
  * Completes a cart only after the server recomputes shipping from the shared
@@ -16,9 +17,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Sandbox payment was declined. Use the test card ending 4242." }, { status: 402 });
   }
   try {
-    const current = await medusa<{ cart: { item_subtotal?: number; items?: Array<{ unit_price: number; quantity: number }> } }>(`/store/carts/${cartId}?fields=*items`);
-    const subtotal = current.cart.item_subtotal ?? (current.cart.items || []).reduce((sum, item) => sum + Number(item.unit_price) * Number(item.quantity), 0);
-    const quote = quoteShipping(subtotal, country, method);
+    const current = await medusa<{ cart: { item_subtotal?: number; item_total?: number; discount_total?: number; items?: Array<{ unit_price: number; quantity: number }>; promotions?: Array<{ code?: string }> } }>(`/store/carts/${cartId}?fields=*items,*promotions`);
+    const appliedPublic = (current.cart.promotions || []).some((p) => isPublicBfPromoCode(p.code));
+    const subtotal = appliedPublic
+      ? Number(current.cart.item_total ?? Math.max(0, Number(current.cart.item_subtotal ?? 0) - Number(current.cart.discount_total ?? 0)))
+      : current.cart.item_subtotal ?? (current.cart.items || []).reduce((sum, item) => sum + Number(item.unit_price) * Number(item.quantity), 0);
+    const quote = quoteShipping(Number(subtotal || 0), country, method, { publicPromo: appliedPublic });
     const address = {
       first_name: body.first_name,
       last_name: body.last_name,

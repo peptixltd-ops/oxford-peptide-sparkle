@@ -10,6 +10,7 @@ import { X } from "lucide-react";
 
 import { COUNTRIES, REGION_REQUIRED_COUNTRIES, customerSchema, type CustomerDetails } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
+import { FREE_UK_DELIVERY_SHORT } from "@/lib/shipping-policy-copy";
 import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
 import { type CheckoutLine } from "@/lib/shopify";
 
@@ -156,7 +157,7 @@ function DetailsForm({ onDone, lines }: { onDone: (r: Result) => void; lines: Ch
           {v.country === "GB" && (
             <fieldset className="space-y-2">
               <legend className="text-[11px] font-bold tracking-widest text-navy-deep mb-1">DELIVERY</legend>
-              <p className="text-[11px] text-muted-foreground">Free UK Standard delivery from £12 · free Express from £20</p>
+              <p className="text-[11px] text-muted-foreground">{FREE_UK_DELIVERY_SHORT}</p>
               <p className="text-[11px] text-muted-foreground">Next working day delivery (Tracked 24)</p>
               {(["standard", "express"] as const).map((method) => (
                 <label key={method} className="flex items-center gap-2 text-sm text-navy-deep">

@@ -6,6 +6,7 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { formatGbp, ResearchUseNotice } from "@orp/ui";
 import { track } from "@/lib/analytics";
+import { setCookieConsent } from "@/lib/consent";
 
 type CartItem = { id: string; title: string; quantity: number; unit_price: number; variant_id: string; thumbnail?: string };
 type Cart = { id: string; items?: CartItem[]; total?: number; item_subtotal?: number; discount_total?: number; shipping_total?: number; promotions?: Array<{ code?: string }> };
@@ -83,7 +84,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     <>
       <a href="#main-content" className="sr-only">Skip to content</a>
       <div className="on-navy" style={{ background: "var(--navy-deep)", color: "var(--bone)", fontSize: 12, textAlign: "center", padding: "0.45rem 1rem" }}>
-        UK Standard delivery free from £12, Express free from £20 · Orders before 2pm UK are dispatched the same working day · Research use only
+        Free UK delivery on orders of £15 or more (Standard and Express) · Orders before 2pm UK are dispatched the same working day · Research use only
       </div>
       <header style={{ background: "white", borderBottom: "1px solid var(--border)", position: "sticky", top: 0, zIndex: 20 }}>
         <div className="container-x" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 80, gap: 16 }}>
@@ -170,8 +171,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <div role="dialog" aria-label="Cookies" style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 30, background: "white", border: "1px solid var(--border)", padding: 16, display: "flex", gap: 12, justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
           <p style={{ margin: 0, fontSize: 14 }}>We use essential cookies to run the shop. Analytics cookies load only if you accept. <Link href="/cookie-policy" style={{ textDecoration: "underline" }}>Cookie policy</Link></p>
           <span style={{ display: "flex", gap: 8 }}>
-            <button className="btn secondary" onClick={() => { localStorage.setItem("orp_cookie_consent_v1", "rejected"); setCookie("rejected"); }}>REJECT</button>
-            <button className="btn" onClick={() => { localStorage.setItem("orp_cookie_consent_v1", "accepted"); setCookie("accepted"); }}>ACCEPT</button>
+            <button className="btn secondary" onClick={() => { setCookieConsent("rejected"); setCookie("rejected"); }}>REJECT</button>
+            <button className="btn" onClick={() => { setCookieConsent("accepted"); setCookie("accepted"); }}>ACCEPT</button>
           </span>
         </div>
       )}

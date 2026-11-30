@@ -1,4 +1,5 @@
 // Google Tag Manager (server-side container served via Stape).
+// Marketing loaders are injected by consentBootstrapScript() only after Accept.
 // Override per environment with NEXT_PUBLIC_GTM_ID / NEXT_PUBLIC_GTM_SERVER_URL.
 export const GTM_ID = (process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-K8DXDC28").trim();
 export const GTM_SERVER_URL = (process.env.NEXT_PUBLIC_GTM_SERVER_URL ?? "https://bhs.oxfordresearchpeptides.com").trim().replace(/\/+$/, "");

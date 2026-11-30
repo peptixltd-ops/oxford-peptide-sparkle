@@ -2,8 +2,11 @@
 // Events go through the named instance so they cannot land on another pixel.
 // Only the production hostname reports to the live pixel.
 
+import { hasAnalyticsConsent } from "@/lib/consent";
+
 export const TIKTOK_PIXEL_ID = "DB3R1ARC77UA626EL34G";
 export const COOKIE_CONSENT_KEY = "orp_cookie_consent_v1";
+
 
 export type TikTokContent = {
   content_id: string;
@@ -51,6 +54,7 @@ export function tiktokSetConsent(value: "accepted" | "rejected") {
 }
 
 export function tiktokPage() {
+  if (!hasAnalyticsConsent()) return;
   try {
     instance()?.page();
   } catch {
@@ -62,6 +66,7 @@ export function tiktokTrack(
   event: "ViewContent" | "AddToCart" | "InitiateCheckout",
   args: { contents: TikTokContent[]; value: number; currency: string; eventId: string },
 ) {
+  if (!hasAnalyticsConsent()) return;
   const ttq = instance();
   if (!ttq) return;
   const first = args.contents[0];

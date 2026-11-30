@@ -1,4 +1,5 @@
 import { EMAIL_BRAND as B, assetBase, storefrontUrl } from "./brand"
+import { EMAIL_IMG_HEIGHT, EMAIL_IMG_WIDTH, emailImgSrc } from "./email-images"
 
 export const esc = (s: unknown) =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -50,17 +51,20 @@ export const codeBox = (label: string, code: string) => `
 
 export type EmailItem = { title: string; subtitle?: string; variant?: string; quantity?: number; unit_price?: number; total?: number; thumbnail?: string | null }
 
-export const productList = (items: EmailItem[], currency = "gbp", opts: { showQty?: boolean } = {}) =>
-  items.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0">${items
-        .map(
-          (i) => `<tr>
-<td width="140" style="padding:10px 14px 10px 40px" valign="top">${i.thumbnail ? `<img src="${esc(i.thumbnail)}" width="126" alt="${esc(i.title)}" style="display:block;width:126px;border-radius:2px;background:${B.colors.cream}">` : ""}</td>
+export const productList = (items: EmailItem[], currency = "gbp", opts: { showQty?: boolean } = {}) => {
+  if (!items.length) return ""
+  const rows = items.map((i) => {
+    const src = emailImgSrc(i.thumbnail)
+    const img = src
+      ? `<img src="${esc(src)}" width="${EMAIL_IMG_WIDTH}" height="${EMAIL_IMG_HEIGHT}" alt="${esc(i.title)}" border="0" style="display:block;width:${EMAIL_IMG_WIDTH}px;height:auto;border:0;border-radius:2px;background:${B.colors.cream}">`
+      : ""
+    return `<tr>
+<td width="140" style="padding:10px 14px 10px 40px" valign="top">${img}</td>
 <td valign="top" style="padding:10px 28px 10px 4px;font-family:${FONT};font-size:12px;line-height:1.55;color:${B.colors.ink}">
 ${esc(i.title)}${i.subtitle ? ` — ${esc(i.subtitle)}` : ""}<br>${i.variant ? `${esc(i.variant)}<br>` : ""}${opts.showQty && i.quantity ? `Qty ${i.quantity}<br>` : ""}${money(i.total ?? i.unit_price, currency)}</td></tr>`
-        )
-        .join("")}</table>`
-    : ""
+  }).join("")
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0">${rows}</table>`
+}
 
 export const signOff = (lead = "Questions? Just reply.") =>
   p(`${lead}<br><br>${esc(B.signOff)}<br><span style="color:${B.colors.muted}">${esc(B.signOffRole)}</span>`)
@@ -88,6 +92,11 @@ export const bfcmLockup = (code: string, caption: string, ends: string) =>
 <p style="margin:0 0 12px;font-family:'Courier New',monospace;font-size:22px;letter-spacing:0;font-weight:bold;color:#ffffff">${esc(code)}</p>
 <p style="margin:0;font-family:${FONT};font-size:12px;line-height:1.5;color:#ffffff">${esc(ends)}</p>
 </td></tr></table>`
+
+export const bfcmCodePlain = (code: string, note: string) =>
+  `<p style="margin:0 0 4px;font-family:${FONT};font-size:14px;line-height:1.55;color:${B.colors.ink}">Your code</p>
+<p style="margin:0 0 10px;font-family:${FONT};font-size:20px;letter-spacing:0;font-weight:bold;color:${B.colors.ink}">${esc(code)}</p>
+<p style="margin:0 0 18px;font-family:${FONT};font-size:14px;line-height:1.55;color:${B.colors.muted}">${esc(note)}</p>`
 
 export const founderSignOff = (lead = "If you have any questions, just reply to this email.") =>
   pLead(`${lead}<br><br>${esc(B.signOff)}<br><span style="color:${B.colors.muted}">Founder</span>`)

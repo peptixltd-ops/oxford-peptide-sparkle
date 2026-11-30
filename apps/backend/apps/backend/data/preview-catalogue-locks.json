@@ -16,9 +16,9 @@
       "reason": "Manual preview addition (user-confirmed 2026-11-13). Not on Shopify."
     },
     "ORP-NAD-500MG": {
-      "amount": 60,
+      "amount": 63,
       "currency_code": "gbp",
-      "reason": "Manual preview price (user-confirmed 2026-11-13). Shopify list price is \u00a354."
+      "reason": "Updated 2026-11-27 to the approved live list price \u00a363. Previously a manual preview lock at \u00a360."
     },
     "ORP-NAD-1000MG": {
       "amount": 99,

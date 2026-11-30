@@ -1,9 +1,9 @@
-"use client";
+import { FaqsPage } from "@/views/faqs";
+import { publicBfPromoActive, resolvePublicBfPromoMode } from "@orp/config/bfcm-public-promo";
 
-import { Route } from "@/views/faqs";
+export const dynamic = "force-dynamic";
 
 export default function Page() {
-  const Screen = Route.component;
-  if (!Screen) return null;
-  return <Screen />;
+  const initialPromoActive = publicBfPromoActive({ mode: resolvePublicBfPromoMode() });
+  return <FaqsPage initialPromoActive={initialPromoActive} />;
 }

@@ -1,23 +1,29 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { storefrontUrl } from "./brand"
+import { emailThumbnailUrl } from "./email-images"
 import type { EmailItem } from "./layout"
 
 export const ITEM_FIELDS = [
   "items.id", "items.title", "items.product_title", "items.product_subtitle", "items.variant_title",
   "items.quantity", "items.unit_price", "items.total", "items.thumbnail", "items.variant_id", "items.product_handle",
+  "items.product.handle", "items.product.thumbnail", "items.variant.thumbnail",
 ]
 
 export const mapItems = (items: any[] = []): EmailItem[] =>
-  items.map((i) => ({
-    title: i.product_title || i.title,
-    subtitle: i.product_subtitle || undefined,
-    variant: i.variant_title || undefined,
-    quantity: Number(i.quantity || 1),
-    unit_price: Number(i.unit_price || 0),
-    total: i.total != null ? Number(i.total) : Number(i.unit_price || 0) * Number(i.quantity || 1),
-    thumbnail: i.thumbnail || null,
-  }))
+  items.map((i) => {
+    const handle = i.product_handle || i.product?.handle || null
+    const thumb = i.thumbnail || i.variant?.thumbnail || i.product?.thumbnail || null
+    return {
+      title: i.product_title || i.title,
+      subtitle: i.product_subtitle || undefined,
+      variant: i.variant_title || undefined,
+      quantity: Number(i.quantity || 1),
+      unit_price: Number(i.unit_price || 0),
+      total: i.total != null ? Number(i.total) : Number(i.unit_price || 0) * Number(i.quantity || 1),
+      thumbnail: emailThumbnailUrl(thumb, handle),
+    }
+  })
 
 export const firstName = (...cands: Array<string | null | undefined>) => cands.find((c) => c && String(c).trim()) || undefined
 

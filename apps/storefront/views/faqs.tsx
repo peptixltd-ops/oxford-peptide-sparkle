@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { seo } from "@/lib/seo";
+import { usePublicBfPromo } from "@/lib/bfcm-public-promo";
+import { shippingFaqAnswer } from "@/lib/shipping-policy-copy";
 import {
   Accordion,
   AccordionContent,
@@ -22,7 +24,7 @@ const categories: Category[] = [
     items: [
       { q: "How long does delivery take?", a: "Orders placed before 2pm (UK time) on a working day are dispatched the same day. UK orders get next working day delivery (Tracked 24)." },
       { q: "When are orders dispatched?", a: "Orders placed before 2pm (UK time) on a working day are dispatched the same day. Working days are Monday to Friday, excluding UK bank holidays. Otherwise, dispatch is on the next working day." },
-      { q: "How much does delivery cost?", a: "UK Standard delivery (Royal Mail Tracked 24, next working day) is £3.99, or free on orders of £12 or more. UK Express delivery (priority Royal Mail) is £5.99, or free on orders of £20 or more. International delivery is a flat £15 regardless of order value." },
+      { q: "How much does delivery cost?", a: "UK Standard delivery (Royal Mail Tracked 24, next working day) is £3.99, or free on orders of £15 or more. UK Express delivery (priority Royal Mail) is £5.99, or free on orders of £15 or more. International delivery is a flat £15 regardless of order value." },
       { q: "Will I receive tracking?", a: "Yes — UK orders are sent by Royal Mail Tracked 24 with next working day delivery. You'll receive the tracking number by email as soon as the parcel is collected." },
       { q: "What if my order hasn't arrived?", a: "Get in touch with our team within 14 days of dispatch and we'll resolve it the same working day." },
       { q: "Do you ship internationally?", a: "Yes — international delivery is a flat £15 regardless of order value. We ship worldwide except to Russia and Belarus." },
@@ -83,9 +85,15 @@ const faqJsonLd = {
   })),
 };
 
-function FaqsPage() {
+export function FaqsPage({ initialPromoActive = false }: { initialPromoActive?: boolean } = {}) {
   const [active, setActive] = useState(categories[0].id);
-  const current = categories.find((c) => c.id === active) ?? categories[0];
+  const promo = usePublicBfPromo(initialPromoActive);
+  const deliveryAnswer = shippingFaqAnswer(promo.active);
+  const currentRaw = categories.find((c) => c.id === active) ?? categories[0];
+  const current = {
+    ...currentRaw,
+    items: currentRaw.items.map((item) => item.q === "How much does delivery cost?" ? { ...item, a: deliveryAnswer } : item),
+  };
 
   return (
     <div className="min-h-screen bg-bone text-navy-deep">
