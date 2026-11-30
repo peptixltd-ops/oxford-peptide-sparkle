@@ -1,0 +1,11 @@
+# Bank logo sources (official marks, stored locally for the Medusa checkout)
+- natwest.svg — official NatWest secondary horizontal lockup (purple cube/chevron icon + wordmark). Source artwork: https://www.natwest.com/content/dam/championlogos/Natwest_Secondary_Horizontal_RGB_NEG.svg (wordmark recolored from white to official purple #3C1053 for a light background). Matches the current lockup at https://www.natwestgroup.com/news-and-insights/news-room/photo-library/brand-logos.html and https://www.natwestgroup.com/content/dam/natwestgroup_com/natwestgroup/images/2024/brand-logos/NatWest-Logo-496x330.png
+- monzo.svg — https://commons.wikimedia.org/wiki/File:Monzo_2022_logo.svg
+- barclays.svg — https://commons.wikimedia.org/wiki/File:Barclays-Logo.svg
+- hsbc.svg — https://commons.wikimedia.org/wiki/File:HSBC_logo_(2018).svg
+- lloyds.svg — https://en.wikipedia.org/wiki/File:LloydsBankLogo.svg
+- santander.svg — https://commons.wikimedia.org/wiki/File:Banco_Santander_Logotipo.svg
+- nationwide.svg — https://en.wikipedia.org/wiki/File:Nationwide_Building_Society_logo_2023.svg
+- halifax.svg — https://en.wikipedia.org/wiki/File:Halifax_logo.svg
+- revolut.svg — https://commons.wikimedia.org/wiki/File:Revolut_logo.svg
+- starling.svg — https://commons.wikimedia.org/wiki/File:Starling_Bank_Logo_(Horizontal).svg
