@@ -80,6 +80,18 @@ module.exports = defineConfig({
             },
           },
           {
+            // Card checkout (Square, embedded card box on /checkout/card). Env only.
+            // Live mode requires ALLOW_LIVE_PAYMENTS=true, same as the others.
+            resolve: "./src/modules/square-card-payment",
+            id: "squarecard",
+            options: {
+              secret: process.env.AE_PAY_SECRET,
+              paySite: process.env.AE_PAY_SITE,
+              storefrontUrl: process.env.STOREFRONT_URL,
+              mode: process.env.AE_PAY_MODE || "sandbox",
+            },
+          },
+          {
             // Wallid Pay by Bank (official Payment Gateway API). Env only.
             // Live mode requires ALLOW_LIVE_PAYMENTS=true, same as NiftiPay.
             resolve: "./src/modules/wallid-payment",
