@@ -107,31 +107,92 @@ export async function completeCart(cartId: string, card: string) {
 }
 
 
-export type PaymentChoice = "sandbox" | "niftipay" | "wallid";
-const PROVIDERS: Record<PaymentChoice, string> = { sandbox: "pp_sandbox_sandbox", niftipay: "pp_niftipay_niftipay", wallid: "pp_wallid_wallid" };
+export type PaymentChoice = "sandbox" | "niftipay" | "wallid" | "squarecard";
+const PROVIDERS: Record<PaymentChoice, string> = { sandbox: "pp_sandbox_sandbox", niftipay: "pp_niftipay_niftipay", wallid: "pp_wallid_wallid", squarecard: "pp_squarecard_squarecard" };
 
 export async function paymentOptions() {
   try { return await medusa<Record<string, { provider_id: string; enabled: boolean; mode: string }>>("/store/payment-options"); }
-  catch { return { sandbox: { provider_id: PROVIDERS.sandbox, enabled: false, mode: "sandbox" }, niftipay: { provider_id: PROVIDERS.niftipay, enabled: false, mode: "sandbox" }, wallid: { provider_id: PROVIDERS.wallid, enabled: false, mode: "sandbox" } }; }
+  catch { return { sandbox: { provider_id: PROVIDERS.sandbox, enabled: false, mode: "sandbox" }, niftipay: { provider_id: PROVIDERS.niftipay, enabled: false, mode: "sandbox" }, wallid: { provider_id: PROVIDERS.wallid, enabled: false, mode: "sandbox" }, squarecard: { provider_id: PROVIDERS.squarecard, enabled: false, mode: "sandbox" } }; }
 }
 
-/** Starts payment. NiftiPay / Wallid return a hosted-page redirect. The sandbox test card is not offered. */
+type CartForCard = Omit<Cart, "items"> & {
+  tax_total?: number;
+  items?: Array<{ id: string; title: string; product_title?: string; variant_title?: string; variant_sku?: string | null; product_handle?: string; quantity: number; unit_price: number }>;
+};
+
+/** Order lines for the card checkout session: lines + shipping must equal the total to the penny (the provider adds any rounding residue). */
+function cardSessionData(cart: CartForCard, cartId: string, origin: string) {
+  const toPence = (n: unknown) => Math.round(Number(n || 0) * 100);
+  const lines = (cart.items || []).map((i) => {
+    const unit = toPence(i.unit_price);
+    return { name: [i.product_title || i.title, i.variant_title].filter(Boolean).join(" – "), sku: i.variant_sku || i.product_handle || "", quantity: i.quantity, unit_cents: unit, line_total_cents: unit * i.quantity };
+  });
+  const discount = toPence(cart.discount_total);
+  if (discount > 0) lines.push({ name: (cart.promotions || []).map((p) => p.code).filter(Boolean).length ? `Discount (${(cart.promotions || []).map((p) => p.code).filter(Boolean).join(", ")})` : "Discount", sku: "DISCOUNT", quantity: 1, unit_cents: -discount, line_total_cents: -discount });
+  const tax = toPence(cart.tax_total);
+  const itemsPence = lines.reduce((s, l) => s + l.line_total_cents, 0);
+  const shippingPence = toPence(cart.shipping_total);
+  // Tax is a separate line only when it is not already inside the item prices.
+  if (tax > 0 && itemsPence + shippingPence + tax === toPence(cart.total)) lines.push({ name: "Tax", sku: "TAX", quantity: 1, unit_cents: tax, line_total_cents: tax });
+  return {
+    order_ref: cartId,
+    card_url: `${origin}/checkout/card?cart=${encodeURIComponent(cartId)}`,
+    storefront_url: origin,
+    cart: lines,
+    shipping: Number(cart.shipping_total || 0),
+    shipping_label: cart.shipping_methods?.[0]?.name || "Shipping",
+  };
+}
+
+export type CardSession = {
+  session_token: string; frame_url: string; pay_origin: string; amount: number; currency: string; expires_at: number;
+  billing: { name: string; email: string; address1: string; address2: string; city: string; state: string; postcode: string; country: string };
+};
+
+function toCardSession(data: Record<string, unknown> | undefined, cart: Cart & { billing_address?: Record<string, string | null> }): CardSession | null {
+  if (!data || typeof data.session_token !== "string" || typeof data.frame_url !== "string") return null;
+  const a = (cart.billing_address || cart.shipping_address || {}) as Record<string, string | null>;
+  return {
+    session_token: data.session_token, frame_url: data.frame_url, pay_origin: String(data.pay_origin || ""), amount: Number(data.amount || 0), currency: String(data.currency || "gbp"), expires_at: Number(data.expires_at || 0),
+    billing: {
+      name: [a.first_name, a.last_name].filter(Boolean).join(" "), email: String(cart.email || ""), address1: String(a.address_1 || ""), address2: String(a.address_2 || ""), city: String(a.city || ""),
+      state: String(a.province || ""), postcode: String(a.postal_code || ""), country: String(a.country_code || "gb").toUpperCase(),
+    },
+  };
+}
+
+/** The card checkout page's session: reuses the live one on the cart, otherwise (missing/expired/refresh) mints a new one. */
+export async function cardSession(cartId: string, origin: string, refresh = false): Promise<CardSession> {
+  const cart = (await medusa<{ cart: Cart & { billing_address?: Record<string, string | null>; payment_collection?: { payment_sessions?: Array<{ provider_id: string; data?: Record<string, unknown> }> } } }>(
+    `/store/carts/${cartId}?fields=${CART_FIELDS},*billing_address,*payment_collection,*payment_collection.payment_sessions`)).cart;
+  const existing = cart.payment_collection?.payment_sessions?.find((s) => s.provider_id === PROVIDERS.squarecard);
+  const live = toCardSession(existing?.data, cart);
+  const fresh = live && live.expires_at > Math.floor(Date.now() / 1000) + 45 && Math.round(live.amount * 100) === Math.round(Number(cart.total || 0) * 100);
+  if (live && fresh && !refresh) return live;
+  const r = await startPayment(cartId, "squarecard", "", origin);
+  const made = toCardSession(r.session_data, cart);
+  if (!made) throw new Error("Card checkout could not be started.");
+  return made;
+}
+
+/** Starts payment. NiftiPay / Wallid return a hosted-page redirect; the card checkout returns our own /checkout/card page. The sandbox test card is not offered. */
 export async function startPayment(cartId: string, choice: PaymentChoice, card: string, origin: string) {
   if (choice === "sandbox" || !PROVIDERS[choice]) throw Object.assign(new Error("This payment method is not available."), { status: 409 });
   const opts = await paymentOptions();
   if (!opts[choice]?.enabled) throw Object.assign(new Error("This payment method is not available."), { status: 409 });
   await applyPayByBankDiscount(cartId, choice === "wallid");
-  const cart = await getCart(cartId) as { email?: string; shipping_address?: { first_name?: string; last_name?: string; phone?: string; country_code?: string }; total?: number; discount_total?: number; item_subtotal?: number; promotions?: Array<{ code?: string }> };
+  const cart = await getCart(cartId) as Cart & { shipping_address?: { first_name?: string; last_name?: string; phone?: string; country_code?: string } };
   const a = cart.shipping_address || {};
   const collection = await medusa<{ payment_collection: { id: string } }>("/store/payment-collections", { method: "POST", body: { cart_id: cartId } });
   const returnUrl = `${origin}/checkout/return?cart=${encodeURIComponent(cartId)}`;
-  const res = await medusa<{ payment_collection: { payment_sessions?: { provider_id: string; data?: { redirect_url?: string } }[] } }>(
+  const extra = choice === "squarecard" ? cardSessionData(cart as CartForCard, cartId, origin) : {};
+  const res = await medusa<{ payment_collection: { payment_sessions?: { provider_id: string; data?: Record<string, unknown> & { redirect_url?: string } }[] } }>(
     `/store/payment-collections/${collection.payment_collection.id}/payment-sessions`,
-    { method: "POST", body: { provider_id: PROVIDERS[choice], data: { return_url: returnUrl, cancel_url: `${origin}/checkout`, email: cart.email, first_name: a.first_name, last_name: a.last_name, phone: a.phone, country: a.country_code } } },
+    { method: "POST", body: { provider_id: PROVIDERS[choice], data: { return_url: returnUrl, cancel_url: `${origin}/checkout`, email: cart.email, first_name: a.first_name, last_name: a.last_name, phone: a.phone, country: a.country_code, ...extra } } },
   );
   const session = res.payment_collection.payment_sessions?.find((x) => x.provider_id === PROVIDERS[choice]);
   if (!session?.data?.redirect_url) throw new Error("Payment provider did not return a payment page.");
-  return { redirect_url: session.data.redirect_url, cart_id: cartId, total: cart.total, discount_total: cart.discount_total, item_subtotal: cart.item_subtotal, promotions: (cart.promotions || []).map((p) => p.code).filter(Boolean) };
+  return { redirect_url: session.data.redirect_url, session_data: session.data, cart_id: cartId, total: cart.total, discount_total: cart.discount_total, item_subtotal: cart.item_subtotal, promotions: (cart.promotions || []).map((p) => p.code).filter(Boolean) };
 }
 
 /** Adds or removes the computed Pay by bank 5% item adjustment so the amount sent to Wallid/NiftiPay matches the checkout summary. */

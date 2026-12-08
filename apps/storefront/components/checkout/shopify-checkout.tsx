@@ -101,7 +101,7 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
   );
 }
 
-export type PayChoice = "niftipay" | "wallid" | "sandbox";
+export type PayChoice = "niftipay" | "wallid" | "squarecard" | "sandbox";
 type PayOpts = Record<string, { enabled: boolean; mode: string }>;
 
 export function usePaymentOptions() {
@@ -112,7 +112,7 @@ export function usePaymentOptions() {
 
 const LOGO = (src: string, alt: string, w = 34) => <img src={src} alt={alt} width={w} height={20} style={{ height: 20, width: w, objectFit: "contain" }} />;
 
-/** Payment section: Wallid (Pay by bank, default) and NiftiPay (card / Apple Pay / Google Pay). */
+/** Payment section: Wallid (Pay by bank, default), card (embedded card box) and NiftiPay (hosted card / Apple Pay / Google Pay). */
 export function PaymentBox({ choice, setChoice, opts }: { choice: PayChoice; setChoice: (c: PayChoice) => void; opts: PayOpts | null }) {
   const off = (k: string) => !opts?.[k]?.enabled;
   const row = (k: PayChoice, title: ReactNode, logos: ReactNode, body: ReactNode) => (
@@ -142,7 +142,10 @@ export function PaymentBox({ choice, setChoice, opts }: { choice: PayChoice; set
             </ul>
             <p className="sc-muted">After clicking “Pay now”, you will be redirected to Wallid to approve the payment in your banking app.</p>
           </>)}
-        {row("niftipay", <>Card, Apple Pay or Google Pay{off("niftipay") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
+        {!off("squarecard") && row("squarecard", <>Credit or debit card</>,
+          <>{LOGO("/payments/visa.svg", "Visa")}{LOGO("/payments/mastercard.svg", "Mastercard", 28)}</>,
+          <p className="sc-muted">After clicking “Pay now”, you will enter your card details on our secure payment screen. Your bank may ask you to confirm the payment.</p>)}
+        {(!off("niftipay") || off("squarecard")) && row("niftipay", <>Card, Apple Pay or Google Pay{off("niftipay") && <small className="sc-unavail"> · not yet enabled on staging</small>}</>,
           <>{LOGO("/payments/visa.svg", "Visa")}{LOGO("/payments/mastercard.svg", "Mastercard", 28)}{LOGO("/payments/applepay.svg", "Apple Pay")}</>,
           <p className="sc-muted">After clicking “Pay now”, you will be redirected to NiftiPay to complete your purchase securely.</p>)}
       </div>
@@ -153,11 +156,11 @@ export function PaymentBox({ choice, setChoice, opts }: { choice: PayChoice; set
 /** Pick the first enabled real provider, else the sandbox. */
 function useChoice(opts: PayOpts | null): [PayChoice, (c: PayChoice) => void] {
   const [c, setC] = useState<PayChoice>("wallid");
-  useEffect(() => { if (opts?.wallid?.enabled) setC("wallid"); else if (opts?.niftipay?.enabled) setC("niftipay"); }, [opts]);
+  useEffect(() => { if (opts?.wallid?.enabled) setC("wallid"); else if (opts?.squarecard?.enabled) setC("squarecard"); else if (opts?.niftipay?.enabled) setC("niftipay"); }, [opts]);
   return [c, setC];
 }
 
-/** POST to complete; sandbox returns an order, real providers return a hosted-page redirect. */
+/** POST to complete; sandbox returns an order, real providers return a redirect (hosted page, or our /checkout/card for the card box). */
 async function pay(cartId: string, provider: PayChoice, card: string) {
   const r = await fetch("/api/checkout/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cart_id: cartId, card, provider }) });
   const d = await r.json();
