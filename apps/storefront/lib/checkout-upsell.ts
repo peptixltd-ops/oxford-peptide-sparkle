@@ -19,7 +19,7 @@ export const CHECKOUT_ADDON = {
 
 export const UPSELL_ENABLED = true;
 /** Most cards in the "People also usually buy this" section in total (bacteriostatic water counts as one card). */
-export const UPSELL_MAX_CARDS = 4;
+export const UPSELL_MAX_CARDS = 3;
 /** Products that are never offered as a peptide suggestion (they have their own slot or are not peptides). */
 export const UPSELL_NEVER_SUGGEST: string[] = ["bacteriostatic-water", "acetic-acid-water"];
 
