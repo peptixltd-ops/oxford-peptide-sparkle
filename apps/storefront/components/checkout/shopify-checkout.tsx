@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { BacWaterAddon, addonLineId, hasBacWater } from "@/components/checkout/bac-water-addon";
+import { CHECKOUT_ADDON } from "@/lib/checkout-upsell";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
 import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
@@ -226,6 +228,14 @@ export function FullCheckout() {
   }
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  /** Order-bump tick: adds/removes the bac water line for this checkout only (the saved cart is not changed). */
+  function toggleAddon(on: boolean) {
+    const next = on
+      ? [...lines.filter((l) => l.merchandiseId !== addonLineId), { merchandiseId: addonLineId, quantity: 1 }]
+      : lines.filter((l) => l.merchandiseId !== addonLineId);
+    setLines(next);
+    setCodes((c) => (hasBacWater(next) ? (c.includes(CHECKOUT_ADDON.code) ? c : [...c, CHECKOUT_ADDON.code]) : c.filter((x) => x !== CHECKOUT_ADDON.code)));
+  }
 
   useEffect(() => {
     const r = readCheckoutLines();
@@ -355,6 +365,7 @@ export function FullCheckout() {
             <label className="sc-option"><input type="radio" name="billing" disabled /> <span>Use a different billing address</span></label>
           </div>
         </section>
+        <BacWaterAddon lines={lines} onToggle={toggleAddon} />
         {error && <p role="alert" className="sc-error">{error}</p>}
         <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr)}>{pending ? "Processing…" : "Pay now"}</button>
               </form>

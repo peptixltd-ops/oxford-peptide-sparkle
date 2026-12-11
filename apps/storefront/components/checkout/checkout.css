@@ -103,3 +103,12 @@
 .sc-pay-opt .sc-pay-head strong{display:flex;align-items:center;flex-wrap:wrap;gap:2px 0}
 .sc-bank-off dt,.sc-bank-off dd{color:#c4a15a;font-weight:600}
 .sc-staging-note{color:#707070;font-size:13px;margin:14px 0 0}
+/* Checkout add-on (order bump) above the pay button */
+.sc-addon{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 12px;border:1px dashed #131b3d;border-radius:5px;background:#f4f5fa;cursor:pointer;font-size:14px}
+.sc-addon-on{border-style:solid;box-shadow:inset 0 0 0 1px #131b3d}
+.sc-addon input{width:18px;height:18px;accent-color:#131b3d;flex:none}
+.sc-addon-thumb{flex:none;width:44px;height:44px;border-radius:4px;background:#fff;border:1px solid #dedede;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sc-addon-thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.sc-addon-text{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc-addon-text small{color:#707070;font-size:12px;line-height:1.3}
+.sc-addon-price{font-weight:600;white-space:nowrap}
