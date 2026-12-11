@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { CheckoutUpsells, fmt as fmtMoney, hasBacWater, slugOf, strengthOptions, variantOf } from "@/components/checkout/bac-water-addon";
+import { getProduct } from "@/lib/products";
+import { CHECKOUT_ADDON } from "@/lib/checkout-upsell";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
 import { buildNiftiPaySummary } from "@/lib/niftipay-summary";
@@ -20,11 +23,12 @@ import { usePublicBfPromo } from "@/lib/bfcm-public-promo";
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 const CUSTOMER_KEY = "orp_niftipay_customer_v1";
+const MAX_QTY = 20;
 
 export function readCheckoutLines(): { lines: CheckoutLine[]; codes: string[] } {
   try {
     const handoff = JSON.parse(sessionStorage.getItem(CHECKOUT_LINES_KEY) || "null");
-    if (handoff?.lines?.length) return { lines: handoff.lines, codes: handoff.codes || [] };
+    if (handoff && Array.isArray(handoff.lines)) return { lines: handoff.lines, codes: handoff.codes || [] };
   } catch { /* ignore */ }
   try {
     const items = JSON.parse(localStorage.getItem("orp_cart_v2") || "[]") as Array<{ slug: string; variantId: string; qty: number }>;
@@ -43,16 +47,17 @@ function Field({ label, children, className = "" }: { label: string; children: R
   );
 }
 
-export function CheckoutShell({ children, summary, total }: { children: ReactNode; summary: ReactNode; total?: number }) {
+export function CheckoutShell({ children, summary, total, upsellMobile }: { children: ReactNode; summary: ReactNode; total?: number; upsellMobile?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="sc-root">
+    <div className={`sc-root ${open ? "sc-summary-open" : ""}`}>
       <header className="sc-header">
         <a href="/" aria-label="Oxford Research Peptides"><img src="/brand/oxford-logo.webp" alt="Oxford Research Peptides" className="sc-logo" /></a>
       </header>
       <button type="button" className="sc-mobile-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span>Order summary {open ? "⌃" : "⌄"}</span>{total !== undefined && <b>{fmt(total)}</b>}
       </button>
+      {upsellMobile && <div className="sc-xsell-mobile">{upsellMobile}</div>}
       <div className="sc-grid">
         <main className="sc-main" id="main-content">{children}
           <footer className="sc-footer"><a href="/refund-policy">Refund policy</a><a href="/shipping-policy">Shipping</a><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a></footer>
@@ -63,10 +68,14 @@ export function CheckoutShell({ children, summary, total }: { children: ReactNod
   );
 }
 
-export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied }: {
-  items: Array<{ name: string; variant: string; quantity: number; price: number; image: string }>;
+export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied, onQty, onVariant }: {
+  items: Array<{ id?: string; name: string; variant: string; quantity: number; price: number; image: string }>;
   subtotal: number; discounts: Array<{ label: string; amount: number }>; shippingLabel: string; shipping: number | null; total: number;
   code?: string; setCode?: (v: string) => void; onApply?: () => void; codeMsg?: string; codePending?: boolean; codeApplied?: string;
+  /** When given, each basket line shows − qty + and Remove controls. */
+  onQty?: (id: string, qty: number) => void;
+  /** When given (with onQty), the strength on each basket line can be changed. */
+  onVariant?: (id: string, toVariantId: string) => void;
 }) {
   return (
     <div className="sc-summary">
@@ -74,7 +83,27 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
         {items.map((it) => (
           <li key={it.name + it.variant} className="sc-item">
             <span className="sc-thumb"><img src={it.image} alt="" /><span className="sc-badge">{it.quantity}</span></span>
-            <span className="sc-item-name">{it.name}<small>{it.variant}</small></span>
+            <span className="sc-item-name">{it.name}
+              {(() => {
+                const product = it.id ? getProduct(slugOf(it.id)) : undefined;
+                const opts = product && onVariant ? strengthOptions(product, variantOf(it.id!)) : [];
+                return opts.length > 1 ? (
+                  <select className="sc-strength" aria-label={`Strength for ${it.name}`} value={variantOf(it.id!)} onChange={(e) => onVariant!(it.id!, e.target.value)}>
+                    {opts.map((v) => <option key={v.id} value={v.id}>{`${v.label} · ${fmtMoney(v.price)}`}</option>)}
+                  </select>
+                ) : <small>{it.variant}</small>;
+              })()}
+              {onQty && it.id && (
+                <span className="sc-qty">
+                  <span className="sc-qty-btns" role="group" aria-label={`Quantity of ${it.name} ${it.variant}`}>
+                    <button type="button" onClick={() => onQty(it.id!, it.quantity - 1)} disabled={it.quantity <= 1} aria-label="Decrease quantity">−</button>
+                    <output aria-live="polite">{it.quantity}</output>
+                    <button type="button" onClick={() => onQty(it.id!, it.quantity + 1)} disabled={it.quantity >= MAX_QTY} aria-label="Increase quantity">+</button>
+                  </span>
+                  <button type="button" className="sc-qty-remove" onClick={() => onQty(it.id!, 0)}>Remove</button>
+                </span>
+              )}
+            </span>
             <span className="sc-item-price">{fmt(it.price)}</span>
           </li>
         ))}
@@ -226,6 +255,43 @@ export function FullCheckout() {
   }
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  /** Basket edits made on this page (qty controls and the "People also usually buy this" cards). They are saved back to the
+   *  browser's basket so a refresh shows the same thing, and the bac water offer code follows whether bac water is in the order. */
+  const [addedHere, setAddedHere] = useState<string[]>([]);
+  function commitLines(next: CheckoutLine[]) {
+    setLines(next);
+    setCodes((c) => (hasBacWater(next) ? (c.includes(CHECKOUT_ADDON.code) ? c : [...c, CHECKOUT_ADDON.code]) : c.filter((x) => x !== CHECKOUT_ADDON.code)));
+    try {
+      if (sessionStorage.getItem(CHECKOUT_LINES_KEY)) {
+        const h = JSON.parse(sessionStorage.getItem(CHECKOUT_LINES_KEY) || "{}");
+        sessionStorage.setItem(CHECKOUT_LINES_KEY, JSON.stringify({ ...h, lines: next }));
+      } else {
+        localStorage.setItem("orp_cart_v2", JSON.stringify(next.map((l) => { const [slug, variantId] = l.merchandiseId.split("::"); return { slug, variantId, qty: l.quantity }; })));
+      }
+    } catch { /* storage unavailable */ }
+  }
+  function setLineQty(id: string, qty: number) {
+    commitLines(qty <= 0 ? lines.filter((l) => l.merchandiseId !== id) : lines.map((l) => (l.merchandiseId === id ? { ...l, quantity: Math.min(qty, MAX_QTY) } : l)));
+  }
+  /** Change a basket line's strength (keeps the quantity; merges if that strength is already in the basket). */
+  function swapVariant(slug: string, fromVariantId: string, toVariantId: string) {
+    const from = `${slug}::${fromVariantId}`, to = `${slug}::${toVariantId}`;
+    if (from === to) return;
+    const src = lines.find((l) => l.merchandiseId === from);
+    if (!src) return;
+    const dest = lines.find((l) => l.merchandiseId === to);
+    commitLines(dest
+      ? lines.filter((l) => l.merchandiseId !== from).map((l) => (l.merchandiseId === to ? { ...l, quantity: Math.min(l.quantity + src.quantity, MAX_QTY) } : l))
+      : lines.map((l) => (l.merchandiseId === from ? { ...l, merchandiseId: to } : l)));
+  }
+  function addSuggestion(slug: string, variantId: string) {
+    setAddedHere((a) => (a.includes(slug) ? a : [...a, slug]));
+    const id = `${slug}::${variantId}`;
+    commitLines([...lines.filter((l) => l.merchandiseId !== id), { merchandiseId: id, quantity: 1 }]);
+  }
+  function removeProduct(slug: string) {
+    commitLines(lines.filter((l) => slugOf(l.merchandiseId) !== slug));
+  }
 
   useEffect(() => {
     const r = readCheckoutLines();
@@ -289,14 +355,16 @@ export function FullCheckout() {
 
   const summaryEl = <OrderSummary items={summary.items} subtotal={summary.subtotal} discounts={summary.discounts}
     shippingLabel={v.country === "GB" ? "Shipping" : "Shipping"} shipping={hasAddress && shipping !== null ? shipping : null} total={summary.total} code={code} setCode={setCode}
-    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} />;
+    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} onQty={setLineQty} onVariant={(id, to) => swapVariant(slugOf(id), variantOf(id), to)} />;
+  const upsellEl = <CheckoutUpsells lines={lines} addedHere={addedHere} onAdd={addSuggestion} onSwap={swapVariant} onRemove={removeProduct} />;
+  const summaryWithUpsell = <>{summaryEl}{upsellEl}</>;
 
   if (ready && !lines.length) {
-    return <CheckoutShell summary={summaryEl}><section className="sc-section"><h2>Your cart is empty</h2><p><a className="sc-link" href="/shop">Continue shopping</a></p></section></CheckoutShell>;
+    return <CheckoutShell summary={<div className="sc-summary" />}><section className="sc-section"><h2>Your basket is empty</h2><p><a className="sc-link" href="/shop">Back to the shop</a></p></section></CheckoutShell>;
   }
 
   return (
-    <CheckoutShell summary={summaryEl} total={summary.total}>
+    <CheckoutShell summary={summaryWithUpsell} total={summary.total} upsellMobile={upsellEl}>
       <form onSubmit={submit} noValidate={false}>
         <section className="sc-section">
           <div className="sc-head-row"><h2>Contact</h2><a className="sc-link sc-small" href="/account">Sign in</a></div>
