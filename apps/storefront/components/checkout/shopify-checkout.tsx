@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CheckoutUpsells, hasBacWater } from "@/components/checkout/bac-water-addon";
+import { CheckoutUpsells, fmt as fmtMoney, hasBacWater, slugOf, strengthOptions, variantOf } from "@/components/checkout/bac-water-addon";
+import { getProduct } from "@/lib/products";
 import { CHECKOUT_ADDON } from "@/lib/checkout-upsell";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
@@ -67,12 +68,14 @@ export function CheckoutShell({ children, summary, total, upsellMobile }: { chil
   );
 }
 
-export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied, onQty }: {
+export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied, onQty, onVariant }: {
   items: Array<{ id?: string; name: string; variant: string; quantity: number; price: number; image: string }>;
   subtotal: number; discounts: Array<{ label: string; amount: number }>; shippingLabel: string; shipping: number | null; total: number;
   code?: string; setCode?: (v: string) => void; onApply?: () => void; codeMsg?: string; codePending?: boolean; codeApplied?: string;
   /** When given, each basket line shows − qty + and Remove controls. */
   onQty?: (id: string, qty: number) => void;
+  /** When given (with onQty), the strength on each basket line can be changed. */
+  onVariant?: (id: string, toVariantId: string) => void;
 }) {
   return (
     <div className="sc-summary">
@@ -80,7 +83,16 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
         {items.map((it) => (
           <li key={it.name + it.variant} className="sc-item">
             <span className="sc-thumb"><img src={it.image} alt="" /><span className="sc-badge">{it.quantity}</span></span>
-            <span className="sc-item-name">{it.name}<small>{it.variant}</small>
+            <span className="sc-item-name">{it.name}
+              {(() => {
+                const product = it.id ? getProduct(slugOf(it.id)) : undefined;
+                const opts = product && onVariant ? strengthOptions(product, variantOf(it.id!)) : [];
+                return opts.length > 1 ? (
+                  <select className="sc-strength" aria-label={`Strength for ${it.name}`} value={variantOf(it.id!)} onChange={(e) => onVariant!(it.id!, e.target.value)}>
+                    {opts.map((v) => <option key={v.id} value={v.id}>{`${v.label} · ${fmtMoney(v.price)}`}</option>)}
+                  </select>
+                ) : <small>{it.variant}</small>;
+              })()}
               {onQty && it.id && (
                 <span className="sc-qty">
                   <span className="sc-qty-btns" role="group" aria-label={`Quantity of ${it.name} ${it.variant}`}>
@@ -261,9 +273,24 @@ export function FullCheckout() {
   function setLineQty(id: string, qty: number) {
     commitLines(qty <= 0 ? lines.filter((l) => l.merchandiseId !== id) : lines.map((l) => (l.merchandiseId === id ? { ...l, quantity: Math.min(qty, MAX_QTY) } : l)));
   }
-  function addSuggestion(id: string) {
-    setAddedHere((a) => (a.includes(id) ? a : [...a, id]));
+  /** Change a basket line's strength (keeps the quantity; merges if that strength is already in the basket). */
+  function swapVariant(slug: string, fromVariantId: string, toVariantId: string) {
+    const from = `${slug}::${fromVariantId}`, to = `${slug}::${toVariantId}`;
+    if (from === to) return;
+    const src = lines.find((l) => l.merchandiseId === from);
+    if (!src) return;
+    const dest = lines.find((l) => l.merchandiseId === to);
+    commitLines(dest
+      ? lines.filter((l) => l.merchandiseId !== from).map((l) => (l.merchandiseId === to ? { ...l, quantity: Math.min(l.quantity + src.quantity, MAX_QTY) } : l))
+      : lines.map((l) => (l.merchandiseId === from ? { ...l, merchandiseId: to } : l)));
+  }
+  function addSuggestion(slug: string, variantId: string) {
+    setAddedHere((a) => (a.includes(slug) ? a : [...a, slug]));
+    const id = `${slug}::${variantId}`;
     commitLines([...lines.filter((l) => l.merchandiseId !== id), { merchandiseId: id, quantity: 1 }]);
+  }
+  function removeProduct(slug: string) {
+    commitLines(lines.filter((l) => slugOf(l.merchandiseId) !== slug));
   }
 
   useEffect(() => {
@@ -328,8 +355,8 @@ export function FullCheckout() {
 
   const summaryEl = <OrderSummary items={summary.items} subtotal={summary.subtotal} discounts={summary.discounts}
     shippingLabel={v.country === "GB" ? "Shipping" : "Shipping"} shipping={hasAddress && shipping !== null ? shipping : null} total={summary.total} code={code} setCode={setCode}
-    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} onQty={setLineQty} />;
-  const upsellEl = <CheckoutUpsells lines={lines} addedHere={addedHere} onAdd={addSuggestion} onRemove={(id) => setLineQty(id, 0)} />;
+    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} onQty={setLineQty} onVariant={(id, to) => swapVariant(slugOf(id), variantOf(id), to)} />;
+  const upsellEl = <CheckoutUpsells lines={lines} addedHere={addedHere} onAdd={addSuggestion} onSwap={swapVariant} onRemove={removeProduct} />;
   const summaryWithUpsell = <>{summaryEl}{upsellEl}</>;
 
   if (ready && !lines.length) {

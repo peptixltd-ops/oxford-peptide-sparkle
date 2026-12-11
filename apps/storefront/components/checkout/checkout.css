@@ -121,24 +121,32 @@
 .sc-xsell-added{border-color:rgba(255,255,255,.45)}
 .sc-xsell-thumb{flex:none;width:40px;height:40px;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .sc-xsell-thumb img{max-width:100%;max-height:100%;object-fit:contain}
-.sc-xsell-text{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0;font-size:13px}
+.sc-xsell-text{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;font-size:13px}
 .sc-xsell-text b{font-weight:600;line-height:1.25}
-.sc-xsell-price{font-size:13px;opacity:.85}
+.sc-xsell-sub{display:flex;align-items:center;gap:8px}
+.sc-xsell-size{font-size:12px;opacity:.85}
+.sc-xsell-price{font-size:13px;opacity:.85;white-space:nowrap}
+.sc-strength{height:28px;max-width:140px;min-width:0;padding:0 4px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:#1b2550;color:#fff;font-size:12px;cursor:pointer}
+.sc-strength option{background:#1b2550;color:#fff}
+.sc-strength:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .sc-xsell-add{flex:none;height:32px;padding:0 16px;border:0;border-radius:5px;background:#fff;color:#131b3d;font-size:13px;font-weight:600;cursor:pointer}
 .sc-xsell-add:hover{background:#e8eaf3}
 .sc-xsell-actions{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .sc-xsell-done{font-size:13px;font-weight:600;white-space:nowrap}
 .sc-xsell-remove{background:none;border:0;padding:0;color:#fff;opacity:.75;font-size:12px;text-decoration:underline;cursor:pointer}
 .sc-xsell-mobile{display:none}
+@media(min-width:1000px){.sc-xsell{max-width:300px}}
 @media(max-width:999px){
  .sc-xsell-mobile{display:block;background:#131b3d;color:#fff;padding:0 16px 16px}
  .sc-xsell-mobile .sc-xsell{margin-top:0;padding-top:14px}
  .sc-xsell-mobile .sc-xsell-list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
- .sc-xsell-mobile .sc-xsell-card{flex:0 0 84%;scroll-snap-align:start}
+ .sc-xsell-mobile .sc-xsell-card{flex:0 0 88%;scroll-snap-align:start}
+ .sc-strength{height:36px;font-size:16px;max-width:150px}
  .sc-root.sc-summary-open .sc-xsell-mobile{display:none}
 }
 /* Quantity controls on basket lines in the navy summary */
 .sc-qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+.sc-item-name .sc-strength{margin-top:2px;align-self:flex-start}
 .sc-qty-btns{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.35);border-radius:5px;overflow:hidden}
 .sc-qty-btns button{width:26px;height:26px;border:0;background:transparent;color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .sc-qty-btns button:disabled{opacity:.35;cursor:default}
