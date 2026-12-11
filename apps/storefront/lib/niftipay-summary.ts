@@ -2,7 +2,7 @@ import { getProduct, getVariant } from "./products";
 import { BAC_WATER_UPSELL, type CheckoutLine } from "./shopify";
 
 export type NiftiPaySummary = {
-  items: { slug: string; name: string; variant: string; quantity: number; unitPrice: number; price: number; image: string }[];
+  items: { id: string; slug: string; name: string; variant: string; quantity: number; unitPrice: number; price: number; image: string }[];
   subtotal: number;
   discounts: { label: string; amount: number }[];
   shipping: number;
@@ -20,7 +20,7 @@ export function buildNiftiPaySummary(lines: CheckoutLine[], shipping: number, op
     if (!product) return [];
     const variant = getVariant(product, variantId);
     if (!opts.skipBacOffer && slug === BAC_WATER_UPSELL.slug) bacDiscount += pennies(Math.min(variant.price, BAC_WATER_UPSELL.amountOff)) * line.quantity;
-    return [{ slug, name: product.name, variant: variant.label, quantity: line.quantity, unitPrice: variant.price,
+    return [{ id: line.merchandiseId, slug, name: product.name, variant: variant.label, quantity: line.quantity, unitPrice: variant.price,
       price: (pennies(variant.price) * line.quantity) / 100, image: product.img }];
   });
   const subtotal = items.reduce((sum, item) => sum + pennies(item.price), 0) / 100;

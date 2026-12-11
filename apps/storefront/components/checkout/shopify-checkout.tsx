@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { BacWaterAddon, addonLineId, hasBacWater } from "@/components/checkout/bac-water-addon";
+import { CheckoutUpsells, hasBacWater } from "@/components/checkout/bac-water-addon";
 import { CHECKOUT_ADDON } from "@/lib/checkout-upsell";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
@@ -22,11 +22,12 @@ import { usePublicBfPromo } from "@/lib/bfcm-public-promo";
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
 const CUSTOMER_KEY = "orp_niftipay_customer_v1";
+const MAX_QTY = 20;
 
 export function readCheckoutLines(): { lines: CheckoutLine[]; codes: string[] } {
   try {
     const handoff = JSON.parse(sessionStorage.getItem(CHECKOUT_LINES_KEY) || "null");
-    if (handoff?.lines?.length) return { lines: handoff.lines, codes: handoff.codes || [] };
+    if (handoff && Array.isArray(handoff.lines)) return { lines: handoff.lines, codes: handoff.codes || [] };
   } catch { /* ignore */ }
   try {
     const items = JSON.parse(localStorage.getItem("orp_cart_v2") || "[]") as Array<{ slug: string; variantId: string; qty: number }>;
@@ -66,10 +67,12 @@ export function CheckoutShell({ children, summary, total, upsellMobile }: { chil
   );
 }
 
-export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied }: {
-  items: Array<{ name: string; variant: string; quantity: number; price: number; image: string }>;
+export function OrderSummary({ items, subtotal, discounts, shippingLabel, shipping, total, code, setCode, onApply, codeMsg, codePending, codeApplied, onQty }: {
+  items: Array<{ id?: string; name: string; variant: string; quantity: number; price: number; image: string }>;
   subtotal: number; discounts: Array<{ label: string; amount: number }>; shippingLabel: string; shipping: number | null; total: number;
   code?: string; setCode?: (v: string) => void; onApply?: () => void; codeMsg?: string; codePending?: boolean; codeApplied?: string;
+  /** When given, each basket line shows − qty + and Remove controls. */
+  onQty?: (id: string, qty: number) => void;
 }) {
   return (
     <div className="sc-summary">
@@ -77,7 +80,18 @@ export function OrderSummary({ items, subtotal, discounts, shippingLabel, shippi
         {items.map((it) => (
           <li key={it.name + it.variant} className="sc-item">
             <span className="sc-thumb"><img src={it.image} alt="" /><span className="sc-badge">{it.quantity}</span></span>
-            <span className="sc-item-name">{it.name}<small>{it.variant}</small></span>
+            <span className="sc-item-name">{it.name}<small>{it.variant}</small>
+              {onQty && it.id && (
+                <span className="sc-qty">
+                  <span className="sc-qty-btns" role="group" aria-label={`Quantity of ${it.name} ${it.variant}`}>
+                    <button type="button" onClick={() => onQty(it.id!, it.quantity - 1)} disabled={it.quantity <= 1} aria-label="Decrease quantity">−</button>
+                    <output aria-live="polite">{it.quantity}</output>
+                    <button type="button" onClick={() => onQty(it.id!, it.quantity + 1)} disabled={it.quantity >= MAX_QTY} aria-label="Increase quantity">+</button>
+                  </span>
+                  <button type="button" className="sc-qty-remove" onClick={() => onQty(it.id!, 0)}>Remove</button>
+                </span>
+              )}
+            </span>
             <span className="sc-item-price">{fmt(it.price)}</span>
           </li>
         ))}
@@ -229,15 +243,27 @@ export function FullCheckout() {
   }
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  /** Order-bump tick: adds/removes the bac water line for this checkout only (the saved cart is not changed). */
-  const [addonAddedHere, setAddonAddedHere] = useState(false);
-  function toggleAddon(on: boolean) {
-    const next = on
-      ? [...lines.filter((l) => l.merchandiseId !== addonLineId), { merchandiseId: addonLineId, quantity: 1 }]
-      : lines.filter((l) => l.merchandiseId !== addonLineId);
+  /** Basket edits made on this page (qty controls and the "People also usually buy this" cards). They are saved back to the
+   *  browser's basket so a refresh shows the same thing, and the bac water offer code follows whether bac water is in the order. */
+  const [addedHere, setAddedHere] = useState<string[]>([]);
+  function commitLines(next: CheckoutLine[]) {
     setLines(next);
-    setAddonAddedHere(on);
     setCodes((c) => (hasBacWater(next) ? (c.includes(CHECKOUT_ADDON.code) ? c : [...c, CHECKOUT_ADDON.code]) : c.filter((x) => x !== CHECKOUT_ADDON.code)));
+    try {
+      if (sessionStorage.getItem(CHECKOUT_LINES_KEY)) {
+        const h = JSON.parse(sessionStorage.getItem(CHECKOUT_LINES_KEY) || "{}");
+        sessionStorage.setItem(CHECKOUT_LINES_KEY, JSON.stringify({ ...h, lines: next }));
+      } else {
+        localStorage.setItem("orp_cart_v2", JSON.stringify(next.map((l) => { const [slug, variantId] = l.merchandiseId.split("::"); return { slug, variantId, qty: l.quantity }; })));
+      }
+    } catch { /* storage unavailable */ }
+  }
+  function setLineQty(id: string, qty: number) {
+    commitLines(qty <= 0 ? lines.filter((l) => l.merchandiseId !== id) : lines.map((l) => (l.merchandiseId === id ? { ...l, quantity: Math.min(qty, MAX_QTY) } : l)));
+  }
+  function addSuggestion(id: string) {
+    setAddedHere((a) => (a.includes(id) ? a : [...a, id]));
+    commitLines([...lines.filter((l) => l.merchandiseId !== id), { merchandiseId: id, quantity: 1 }]);
   }
 
   useEffect(() => {
@@ -302,12 +328,12 @@ export function FullCheckout() {
 
   const summaryEl = <OrderSummary items={summary.items} subtotal={summary.subtotal} discounts={summary.discounts}
     shippingLabel={v.country === "GB" ? "Shipping" : "Shipping"} shipping={hasAddress && shipping !== null ? shipping : null} total={summary.total} code={code} setCode={setCode}
-    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} />;
-  const upsellEl = <BacWaterAddon lines={lines} onToggle={toggleAddon} addedHere={addonAddedHere} />;
+    onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} onQty={setLineQty} />;
+  const upsellEl = <CheckoutUpsells lines={lines} addedHere={addedHere} onAdd={addSuggestion} onRemove={(id) => setLineQty(id, 0)} />;
   const summaryWithUpsell = <>{summaryEl}{upsellEl}</>;
 
   if (ready && !lines.length) {
-    return <CheckoutShell summary={summaryEl}><section className="sc-section"><h2>Your cart is empty</h2><p><a className="sc-link" href="/shop">Continue shopping</a></p></section></CheckoutShell>;
+    return <CheckoutShell summary={<div className="sc-summary" />}><section className="sc-section"><h2>Your basket is empty</h2><p><a className="sc-link" href="/shop">Back to the shop</a></p></section></CheckoutShell>;
   }
 
   return (
