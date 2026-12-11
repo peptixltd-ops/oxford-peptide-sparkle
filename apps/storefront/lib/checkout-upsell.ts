@@ -18,8 +18,8 @@ export const CHECKOUT_ADDON = {
 } as const;
 
 export const UPSELL_ENABLED = true;
-/** How many peptide suggestions to show after the bacteriostatic water card. */
-export const UPSELL_PEPTIDE_SLOTS = 4;
+/** Most cards in the "People also usually buy this" section in total (bacteriostatic water counts as one card). */
+export const UPSELL_MAX_CARDS = 4;
 /** Products that are never offered as a peptide suggestion (they have their own slot or are not peptides). */
 export const UPSELL_NEVER_SUGGEST: string[] = ["bacteriostatic-water", "acetic-acid-water"];
 

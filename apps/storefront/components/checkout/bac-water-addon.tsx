@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   CHECKOUT_ADDON, UPSELL_BESTSELLERS, UPSELL_ENABLED, UPSELL_IN_STOCK, UPSELL_NEVER_SUGGEST,
-  UPSELL_PEPTIDE_SLOTS, UPSELL_STRENGTHS, UPSELL_TOGETHER,
+  UPSELL_MAX_CARDS, UPSELL_STRENGTHS, UPSELL_TOGETHER,
 } from "@/lib/checkout-upsell";
 import { getProduct, type Product } from "@/lib/products";
 import { isRetiredProductSlug } from "@/lib/retired-products";
@@ -35,7 +35,7 @@ export function defaultStrength(product: Product): string | null {
 
 /** Peptide suggestions (product slugs): what people bought in the same orders as the basket products, then bestsellers.
  *  Never a product already in the basket, only products with something in stock, one card per product. */
-export function pickPeptideSuggestions(basket: CheckoutLine[], slots = UPSELL_PEPTIDE_SLOTS): string[] {
+export function pickPeptideSuggestions(basket: CheckoutLine[], slots: number): string[] {
   const inBasket = new Set(basket.map((l) => slugOf(l.merchandiseId)));
   const score = new Map<string, number>();
   for (const slug of inBasket) for (const [other, n] of UPSELL_TOGETHER[slug] || []) score.set(other, (score.get(other) || 0) + n);
@@ -64,9 +64,10 @@ export function CheckoutUpsells({ lines, addedHere, onAdd, onSwap, onRemove }: {
   const base = lines.filter((l) => !addedHere.includes(slugOf(l.merchandiseId))); // suggestions are chosen from what was there before
   const slugs: string[] = [];
   if (CHECKOUT_ADDON.enabled && !hasBacWater(base) && getProduct(CHECKOUT_ADDON.slug) && defaultStrength(getProduct(CHECKOUT_ADDON.slug)!)) slugs.push(CHECKOUT_ADDON.slug);
+  const peptideLimit = UPSELL_MAX_CARDS - slugs.length; // 3 when the bac water card is shown, 4 when it is hidden
   const peptideSlugs = [...addedHere.filter((s) => s !== CHECKOUT_ADDON.slug && getProduct(s))];
-  for (const s of pickPeptideSuggestions(base)) if (peptideSlugs.length < UPSELL_PEPTIDE_SLOTS && !peptideSlugs.includes(s)) peptideSlugs.push(s);
-  slugs.push(...peptideSlugs.slice(0, UPSELL_PEPTIDE_SLOTS));
+  for (const s of pickPeptideSuggestions(base, UPSELL_MAX_CARDS)) if (peptideSlugs.length < peptideLimit && !peptideSlugs.includes(s)) peptideSlugs.push(s);
+  slugs.push(...peptideSlugs.slice(0, peptideLimit));
   if (!slugs.length) return null;
   return (
     <section className="sc-xsell" aria-label="People also usually buy this">
