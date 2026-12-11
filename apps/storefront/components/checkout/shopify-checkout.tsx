@@ -45,16 +45,17 @@ function Field({ label, children, className = "" }: { label: string; children: R
   );
 }
 
-export function CheckoutShell({ children, summary, total }: { children: ReactNode; summary: ReactNode; total?: number }) {
+export function CheckoutShell({ children, summary, total, upsellMobile }: { children: ReactNode; summary: ReactNode; total?: number; upsellMobile?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="sc-root">
+    <div className={`sc-root ${open ? "sc-summary-open" : ""}`}>
       <header className="sc-header">
         <a href="/" aria-label="Oxford Research Peptides"><img src="/brand/oxford-logo.webp" alt="Oxford Research Peptides" className="sc-logo" /></a>
       </header>
       <button type="button" className="sc-mobile-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span>Order summary {open ? "⌃" : "⌄"}</span>{total !== undefined && <b>{fmt(total)}</b>}
       </button>
+      {upsellMobile && <div className="sc-xsell-mobile">{upsellMobile}</div>}
       <div className="sc-grid">
         <main className="sc-main" id="main-content">{children}
           <footer className="sc-footer"><a href="/refund-policy">Refund policy</a><a href="/shipping-policy">Shipping</a><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a></footer>
@@ -229,11 +230,13 @@ export function FullCheckout() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   /** Order-bump tick: adds/removes the bac water line for this checkout only (the saved cart is not changed). */
+  const [addonAddedHere, setAddonAddedHere] = useState(false);
   function toggleAddon(on: boolean) {
     const next = on
       ? [...lines.filter((l) => l.merchandiseId !== addonLineId), { merchandiseId: addonLineId, quantity: 1 }]
       : lines.filter((l) => l.merchandiseId !== addonLineId);
     setLines(next);
+    setAddonAddedHere(on);
     setCodes((c) => (hasBacWater(next) ? (c.includes(CHECKOUT_ADDON.code) ? c : [...c, CHECKOUT_ADDON.code]) : c.filter((x) => x !== CHECKOUT_ADDON.code)));
   }
 
@@ -300,13 +303,15 @@ export function FullCheckout() {
   const summaryEl = <OrderSummary items={summary.items} subtotal={summary.subtotal} discounts={summary.discounts}
     shippingLabel={v.country === "GB" ? "Shipping" : "Shipping"} shipping={hasAddress && shipping !== null ? shipping : null} total={summary.total} code={code} setCode={setCode}
     onApply={() => applyCode()} codeMsg={codeMsg} codePending={codePending} codeApplied={codeQuote?.code} />;
+  const upsellEl = <BacWaterAddon lines={lines} onToggle={toggleAddon} addedHere={addonAddedHere} />;
+  const summaryWithUpsell = <>{summaryEl}{upsellEl}</>;
 
   if (ready && !lines.length) {
     return <CheckoutShell summary={summaryEl}><section className="sc-section"><h2>Your cart is empty</h2><p><a className="sc-link" href="/shop">Continue shopping</a></p></section></CheckoutShell>;
   }
 
   return (
-    <CheckoutShell summary={summaryEl} total={summary.total}>
+    <CheckoutShell summary={summaryWithUpsell} total={summary.total} upsellMobile={upsellEl}>
       <form onSubmit={submit} noValidate={false}>
         <section className="sc-section">
           <div className="sc-head-row"><h2>Contact</h2><a className="sc-link sc-small" href="/account">Sign in</a></div>
@@ -365,7 +370,6 @@ export function FullCheckout() {
             <label className="sc-option"><input type="radio" name="billing" disabled /> <span>Use a different billing address</span></label>
           </div>
         </section>
-        <BacWaterAddon lines={lines} onToggle={toggleAddon} />
         {error && <p role="alert" className="sc-error">{error}</p>}
         <button type="submit" className="sc-pay-now" disabled={pending || Boolean(shipErr)}>{pending ? "Processing…" : "Pay now"}</button>
               </form>
