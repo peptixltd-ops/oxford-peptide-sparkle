@@ -30,3 +30,34 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Medusa migration local runtime
+apps/**/.env
+apps/**/.env.local
+apps/**/data/publishable-key.json
+apps/**/data/email-outbox.jsonl
+apps/**/.medusa
+**/.next
+**/.medusa
+migration/shopify/logs/
+migration/shopify/state/
+playwright-report/
+test-results/
+blob-report/
+artifacts/
+
+# Root env (publishable keys still must not be committed)
+.env
+
+# Next.js scratch build dirs used by storefront-deploy.sh and previews
+**/.next-build
+**/.next-cookie-preview
+**/.next-prev
+*.tsbuildinfo
+
+# Local screenshots / compiled leftovers
+preview_home.png
+preview_home_v2.png
+
+# Medusa admin build output (generated)
+apps/backend/apps/backend/public/
