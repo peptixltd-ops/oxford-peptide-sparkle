@@ -28,6 +28,7 @@ export type Database = {
           subscribed_at: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           code_used_at?: string | null
           discount_code: string
@@ -76,6 +77,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
