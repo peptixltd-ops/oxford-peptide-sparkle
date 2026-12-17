@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { quoteShipping } from "@orp/config/shipping";
 
-type MedusaInit = { method?: string; body?: unknown; token?: string; cache?: RequestCache };
+type MedusaInit = { method?: string; body?: unknown; token?: string; cache?: RequestCache; headers?: Record<string, string> };
 
 function runtimeConfig() {
   const backend = process.env.MEDUSA_BACKEND_URL || "http://127.0.0.1:9000";
@@ -34,6 +34,11 @@ export async function medusa<T = Record<string, unknown>>(path: string, init: Me
     "content-type": "application/json",
     "x-publishable-api-key": publishable,
   };
+  if (init.headers) {
+    for (const [key, value] of Object.entries(init.headers)) headers[key] = value;
+  }
+  headers["content-type"] = "application/json";
+  headers["x-publishable-api-key"] = publishable;
   const previewSecret = process.env.BFCM_PUBLIC_PROMO_PREVIEW_SECRET;
   if (previewSecret) headers["x-orp-bfcm-preview"] = previewSecret;
   if (init.token) headers.authorization = `Bearer ${init.token}`;

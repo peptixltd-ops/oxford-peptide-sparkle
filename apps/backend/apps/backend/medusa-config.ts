@@ -150,5 +150,6 @@ module.exports = defineConfig({
     { resolve: "./src/modules/newsletter" },
     { resolve: "./src/modules/email-flows" },
     { resolve: "./src/modules/mintsoft" },
+    { resolve: "./src/modules/analytics" },
   ],
 })

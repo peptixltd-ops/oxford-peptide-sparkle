@@ -6,6 +6,7 @@ import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { formatGbp, ResearchUseNotice } from "@orp/ui";
 import { track } from "@/lib/analytics";
+import { trackStoreAddToCart } from "@/lib/first-party-analytics";
 import { setCookieConsent } from "@/lib/consent";
 import { CopyrightYear } from "@/components/copyright-year";
 
@@ -43,6 +44,9 @@ export function useCart() {
     localStorage.setItem("orp_cart_id", data.cart.id);
     setCart(data.cart);
     setOpen(true);
+    const added = (data.cart?.items || []).find((item: CartItem) => item.variant_id === variantId);
+    const unit = Number(added?.unit_price);
+    trackStoreAddToCart({ variant_id: variantId, quantity, value: Number.isFinite(unit) ? unit * quantity : 0 });
     track("add_to_cart", { currency: "GBP", value: data.cart.item_subtotal, items: [{ item_id: variantId, quantity }] });
   }
   return { cart, open, setOpen, refresh, add, setCart };
@@ -285,6 +289,9 @@ export function AddButton({ variantId, label = "ADD TO BASKET" }: { variantId: s
         localStorage.setItem("orp_cart_id", data.cart.id);
         setCart(data.cart);
         setOpen(true);
+        const added = (data.cart?.items || []).find((item: CartItem) => item.variant_id === variantId);
+        const unit = Number(added?.unit_price);
+        trackStoreAddToCart({ variant_id: variantId, quantity: 1, value: Number.isFinite(unit) ? unit : 0 });
         track("add_to_cart", { currency: "GBP", items: [{ item_id: variantId, quantity: 1 }] });
       }}>{pending ? "ADDING..." : label}</button>
       {error && <p role="alert">{error}</p>}
