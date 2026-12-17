@@ -109,6 +109,8 @@ type LayoutOpts = {
   unsubscribeUrl?: string
   reason?: string
   showHeaderTagline?: boolean
+  /** Referral emails use the Oxford Research Peptides name only. */
+  brandOnly?: boolean
 }
 
 export function layout(o: LayoutOpts) {
@@ -126,7 +128,7 @@ ${o.bannerText ? banner(o.bannerText) : ""}
 <tr><td style="background:${B.colors.cream};border-top:1px solid ${B.colors.rule};padding:20px 28px;font-family:${FONT};font-size:10px;line-height:1.6;color:${B.colors.muted}">
 <p style="margin:0 0 8px;font-family:${SERIF};font-size:12px;color:${B.colors.ink}">${esc(B.name)}</p>
 <p style="margin:0 0 8px">All products are supplied strictly for laboratory research use only. Not for human or veterinary use, and not for use as a medicine, food, cosmetic or supplement.</p>
-<p style="margin:0 0 8px">${esc(B.legalName)} (Company No. ${esc(B.companyNumber)}) · Trading as ${esc(B.name)} · United Kingdom<br><a href="mailto:${B.supportEmail}" style="color:${B.colors.muted}">${B.supportEmail}</a></p>
+<p style="margin:0 0 8px">${o.brandOnly ? `${esc(B.name)} · United Kingdom` : `${esc(B.legalName)} (Company No. ${esc(B.companyNumber)}) · Trading as ${esc(B.name)} · United Kingdom`}<br><a href="mailto:${B.supportEmail}" style="color:${B.colors.muted}">${B.supportEmail}</a></p>
 ${o.reason ? `<p style="margin:0 0 8px">${esc(o.reason)}</p>` : ""}
 <p style="margin:0"><a href="${site}/privacy-policy" style="color:${B.colors.ink}">Privacy Policy</a> · <a href="${site}/terms" style="color:${B.colors.ink}">Terms</a></p></td></tr>
 <tr><td style="background:#000000;padding:20px 28px;font-family:${FONT};font-size:10px;line-height:1.7;color:#ffffff">

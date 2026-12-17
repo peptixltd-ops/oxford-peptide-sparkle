@@ -73,8 +73,11 @@ export function NewsletterPopup() {
   const [phone, setPhone] = useState("");
   
   const [website, setWebsite] = useState(""); // honeypot
+  const [emailConsent, setEmailConsent] = useState(true);
+  const [smsConsent, setSmsConsent] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [code, setCode] = useState("");
+  const [terms, setTerms] = useState("");
   const [copied, setCopied] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -132,24 +135,26 @@ export function NewsletterPopup() {
     setErrorMsg("");
     setStatus("loading");
     try {
-      const res = await fetch("/api/public/newsletter-subscribe", {
+      const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim(),
           phone: phone.trim() ? `${dialCode}${phone.trim().replace(/^0+/, "")}` : undefined,
-          sms_consent: !!phone.trim(),
+          email_consent: emailConsent,
+          sms_consent: smsConsent,
           source: "popup",
           website,
         }),
       });
-      const data = (await res.json()) as { success: boolean; code?: string; error?: string };
+      const data = (await res.json()) as { success: boolean; code?: string; terms?: string; error?: string };
       if (!res.ok || !data.success) {
         setStatus("error");
         setErrorMsg(data.error ?? "Something went wrong. Please try again.");
         return;
       }
       setCode(data.code ?? "");
+      setTerms(data.terms ?? "");
       if (data.code) saveDiscount(data.code);
       setStatus("success");
       try { localStorage.setItem(KEY, "subscribed"); } catch { /* ignore */ }
@@ -206,11 +211,11 @@ export function NewsletterPopup() {
               id="orp-newsletter-title"
               className="font-display text-3xl leading-tight text-navy-deep mb-3"
             >
-              Get 10% off your first order
+              Get £5 off your first order
             </h2>
             <p className="text-sm text-navy-deep/75 mb-6">
-              Join the Oxford research list for launch alerts, batch drops and priority stock
-              access, plus a one time use 10% off code.
+              Join the Oxford Research Peptides list. New subscribers receive £5 off a first order of £30 or more.
+              The code is single use, lasts 30 days, and cannot be combined with another discount code.
             </p>
 
 
@@ -268,6 +273,14 @@ export function NewsletterPopup() {
                 </div>
               </div>
 
+              <label className="flex items-start gap-2 text-xs text-navy-deep/80 leading-relaxed">
+                <input type="checkbox" className="mt-0.5" checked={emailConsent} onChange={(e) => setEmailConsent(e.target.checked)} />
+                <span>Email me catalogue updates and restock alerts. Untick if you do not want these emails.</span>
+              </label>
+              <label className="flex items-start gap-2 text-xs text-navy-deep/80 leading-relaxed">
+                <input type="checkbox" className="mt-0.5" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} />
+                <span>Text me catalogue updates and restock alerts. Untick if you do not want these texts. Add a phone number for texts.</span>
+              </label>
 
               {errorMsg && (
                 <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">
@@ -280,13 +293,13 @@ export function NewsletterPopup() {
                 disabled={status === "loading"}
                 className="w-full h-11 bg-navy-deep text-bone font-bold tracking-widest text-sm hover:bg-navy disabled:opacity-60"
               >
-                {status === "loading" ? "SENDING…" : "CLAIM 10% OFF"}
+                {status === "loading" ? "SENDING…" : "GET £5 OFF"}
               </button>
 
               <p className="text-[11px] text-navy-deep/55 leading-relaxed pt-1">
-                For laboratory research use only. By
-                submitting, you agree to receive email updates — and SMS offers if you enter a
-                phone number.
+                For laboratory research use only. Not for human consumption. We email the code you asked for.
+                Marketing email and text messages are sent unless you untick the box. See our{" "}
+                <a href="/privacy-policy" className="underline">privacy policy</a>.
               </p>
             </form>
           </>
@@ -297,13 +310,16 @@ export function NewsletterPopup() {
             <p className="text-[11px] font-bold tracking-[0.25em] text-gold uppercase mb-3">
               You're on the list
             </p>
-            <h2 className="font-display text-3xl text-navy-deep mb-2">Your 10% off is active</h2>
+            <h2 className="font-display text-3xl text-navy-deep mb-2">{terms ? "Your £5 code is ready" : "Your code is ready"}</h2>
             <p className="text-sm text-navy-deep/75 mb-5">
-              Your code has been applied to your basket and will be used automatically at checkout.
+              {terms ? `${terms} The code is saved for checkout.` : "Your code has been saved and will be used at checkout."}
             </p>
-            <div className="border border-dashed border-gold bg-white px-4 py-4 mb-4">
-              <div className="font-mono text-xl tracking-widest text-navy-deep">{code}</div>
-            </div>
+            {code ? (
+              <div className="border border-dashed border-gold bg-white px-4 py-4 mb-4">
+                <div className="font-mono text-xl tracking-widest text-navy-deep">{code}</div>
+              </div>
+            ) : null}
+            {code ? (
             <button
               type="button"
               onClick={copyCode}
@@ -311,6 +327,7 @@ export function NewsletterPopup() {
             >
               {copied ? "COPIED" : "COPY CODE"}
             </button>
+            ) : null}
             <button
               type="button"
               onClick={() => setOpen(false)}

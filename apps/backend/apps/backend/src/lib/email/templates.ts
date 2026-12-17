@@ -34,25 +34,88 @@ const bfcmRuo = pLead("All products are for laboratory research use only. Not fo
 const BFCM_REASON = "You are receiving this because you subscribed to Oxford Research Peptides emails."
 
 
-type Def = { marketing: boolean; /** Abandoned-checkout reminders: send without newsletter consent (still honour unsubscribes). */ checkoutReminder?: boolean; render: (d: D) => { subject: string; body: string; preheader?: string; banner?: string; reason?: string } }
+type Def = { marketing: boolean; /** Abandoned-checkout reminders: send without newsletter consent (still honour unsubscribes). */ checkoutReminder?: boolean; /** Footer names Oxford Research Peptides only. */ brandOnly?: boolean; render: (d: D) => { subject: string; body: string; preheader?: string; banner?: string; reason?: string } }
 
 export const TEMPLATES: Record<string, Def> = {
   // ── Marketing ───────────────────────────────────────────────────────────
   "marketing.welcome": {
-    marketing: true,
+    marketing: false,
     render: (d) => ({
-      subject: "Welcome to Oxford Research Peptides – your 10% off inside",
-      preheader: "Thanks for joining our list. Here's 10% off your first order.",
-      reason: "You are receiving this because you subscribed to Oxford Research Peptides emails.",
-      body: `<div style="text-align:center">${h1("Welcome to Oxford Research Peptides")}
-${p("Thanks for joining our list. You'll be first to hear about new compounds, restocks and research updates. As promised, here's 10% off your first order:")}
-<p style="margin:6px 0 10px;font-family:Georgia,serif;font-size:22px;color:${B.colors.ink}">10% off entire order</p>
-${p("Click the button below to automatically apply your 10% off to your first order.")}
-${button("Apply 10% off", applyUrl(d.code || "OXFORDWELCOME10"), "gold")}
-${p(`Or enter code <strong>${esc(d.code || "OXFORDWELCOME10")}</strong> at checkout.`, "font-size:12px;color:#6b6b6b")}
-${p(`${esc(B.signOff)}<br><span style="color:#6b6b6b">Founder</span>`)}
-${p("Sold strictly for laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+      subject: "Your £5 credit from Oxford Research Peptides",
+      preheader: "£5 off your first order of £30 or more. Single use. Valid for 30 days.",
+      reason: "You are receiving this because you asked Oxford Research Peptides for a £5 code.",
+      body: `<div style="text-align:center">${h1("Your £5 code is ready")}
+${p("Thanks for joining the Oxford Research Peptides list. Here is £5 off your first order.")}
+${codeBox("Your code", d.code || "")}
+${p(esc(d.terms || "£5 off your first order of £30 or more, before delivery. Single use. Valid for 30 days. It cannot be combined with another discount code."))}
+${d.expires_at ? p(`Valid until ${esc(d.expires_at)}.`, "font-size:12px;color:#6b6b6b") : ""}
+${button("Use your £5 code", applyUrl(d.code || ""), "gold")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
     }),
+  },
+
+  "referral.friend": {
+    marketing: false,
+    brandOnly: true,
+    render: (d) => ({
+      subject: "Your £10 referral credit from Oxford Research Peptides",
+      preheader: "£10 off your first order of £50 or more. New customers only.",
+      reason: "You are receiving this because you asked Oxford Research Peptides for a referral code.",
+      body: `<div style="text-align:center">${h1("£10 off your first order")}
+${p("Someone shared Oxford Research Peptides with you. Here is £10 off your first order.")}
+${codeBox("Your code", d.code || "")}
+${p(esc(d.terms || "£10 off your first order of £50 or more, before delivery. For new customers only. Single use. Valid for 30 days. It cannot be combined with another discount code."))}
+${d.expires_at ? p(`Valid until ${esc(d.expires_at)}.`, "font-size:12px;color:#6b6b6b") : ""}
+${button("Use your £10 code", applyUrl(d.code || ""), "gold")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+    }),
+  },
+
+  "referral.reward": {
+    marketing: true,
+    brandOnly: true,
+    render: (d) => ({
+      subject: "Your £10 referral reward from Oxford Research Peptides",
+      preheader: "Your £10 code is ready. Single use. Valid for 90 days.",
+      reason: "You are receiving this because a referral order qualified for a reward at Oxford Research Peptides.",
+      body: `<div style="text-align:center">${h1("Your £10 reward is ready")}
+${p("The order you referred has stayed paid for 14 days. Here is your £10 code.")}
+${codeBox("Your code", d.code || "")}
+${p(esc(d.terms || "£10 off an order of £50 or more, before delivery. Single use. Valid for 90 days. It cannot be combined with another discount code."))}
+${d.expires_at ? p(`Valid until ${esc(d.expires_at)}.`, "font-size:12px;color:#6b6b6b") : ""}
+${button("Use your £10 code", applyUrl(d.code || ""), "gold")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+    }),
+  },
+
+  "referral.invite": {
+    marketing: true,
+    brandOnly: true,
+    render: (d) => {
+      const link = String(d.link || shopUrl())
+      const step = (n: string, title: string, body: string) =>
+        `<td width="33%" valign="top" style="padding:8px"><div style="background:#13214c;color:#ffffff;border-radius:12px;padding:14px 12px;font-family:Helvetica,Arial,sans-serif"><div style="font-size:12px;letter-spacing:1px;color:#c68a3a;font-weight:bold">${n}</div><div style="font-size:15px;font-weight:bold;margin:6px 0">${title}</div><div style="font-size:12px;line-height:1.45;color:#d7deef">${body}</div></div></td>`
+      return {
+        subject: "Give £10, get £10 at Oxford Research Peptides",
+        preheader: "Share your link. Your friend gets £10 off, then you get £10 off.",
+        reason: "You are receiving this because you ordered from Oxford Research Peptides and agreed to receive marketing emails.",
+        body: `<div style="text-align:center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#13214c;border-radius:16px;padding:28px 18px;color:#ffffff;font-family:Georgia,serif">
+<p style="margin:0 0 8px;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:2px;color:#c68a3a">OXFORD RESEARCH PEPTIDES</p>
+<p style="margin:0;font-size:32px;line-height:1.15">Give £10, Get £10</p>
+<p style="margin:10px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#d7deef">Share your personal link. A new customer gets £10 off a first order of £50 or more. You get £10 off 14 days after their paid order.</p>
+</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr>
+${step("1", "Share your link", "Send it by message, text, or email.")}
+${step("2", "They get £10 off", "On a first order of £50 or more.")}
+${step("3", "You get £10 off", "14 days after their paid order.")}
+</tr></table>
+${button("Share my link", link, "gold")}
+${p(`Your link:<br><a href="${esc(link)}" style="color:${B.colors.navy}">${esc(link)}</a>`, "font-size:12px")}
+${p("Single use codes. Your friend's code lasts 30 days. Your reward lasts 90 days. Neither code can be combined with another discount code. Up to 10 rewards each calendar month.", "font-size:12px;color:#6b6b6b")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+      }
+    },
   },
 
   "marketing.abandoned_checkout_1": {
@@ -425,6 +488,7 @@ export function renderEmail(template: string, data: D, to: string): Rendered {
     body: r.body,
     reason: r.reason,
     unsubscribeUrl: def.marketing ? unsubscribeUrl(to) : undefined,
+    brandOnly: def.brandOnly,
   })
   return { subject: r.subject, html, text: toText(html), marketing: def.marketing }
 }

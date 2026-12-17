@@ -27,6 +27,7 @@ const cols = [
   ] },
   { h: "COMPANY", links: [
     { l: "About Us", to: "/about" },
+    { l: "Give £10, Get £10", to: "/refer" },
     { l: "Contact Us", to: "/contact" },
     { l: "Wholesale", to: "/wholesale" },
     { l: "FAQs", to: "/faqs" },
@@ -53,9 +54,13 @@ const cols = [
 
 export function SiteFooter() {
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [emailConsent, setEmailConsent] = useState(true);
+  const [smsConsent, setSmsConsent] = useState(true);
   const [pending, setPending] = useState(false);
   const [signupError, setSignupError] = useState("");
   const [welcomeCode, setWelcomeCode] = useState("");
+  const [welcomeTerms, setWelcomeTerms] = useState("");
   const submitting = useRef(false);
 
   async function subscribe(event: React.FormEvent<HTMLFormElement>) {
@@ -70,21 +75,29 @@ export function SiteFooter() {
     setPending(true);
     try {
       const form = new FormData(event.currentTarget);
-      const response = await fetch("/api/public/newsletter-subscribe", {
+      const response = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), source: "footer", website: form.get("website") ?? "" }),
+        body: JSON.stringify({
+          email: email.trim(),
+          phone: phone.trim() || undefined,
+          email_consent: emailConsent,
+          sms_consent: smsConsent,
+          source: "footer",
+          website: form.get("website") ?? "",
+        }),
       });
-      const data = await response.json() as { success?: boolean; code?: string; error?: string };
-      if (!response.ok || data.success !== true || !data.code) {
+      const data = await response.json() as { success?: boolean; code?: string; terms?: string; error?: string };
+      if (!response.ok || data.success !== true) {
         setSignupError(data.error ?? "Something went wrong. Please try again.");
         return;
       }
-      setWelcomeCode(data.code);
-      saveDiscount(data.code);
+      setWelcomeCode(data.code || "subscribed");
+      setWelcomeTerms(data.terms || "");
+      if (data.code) saveDiscount(data.code);
       try { localStorage.setItem("orp_newsletter_prompt", "subscribed"); } catch { /* storage unavailable */ }
       const tracking = window as unknown as { gtag?: (...args: unknown[]) => void };
-      tracking.gtag?.("event", "newsletter_signup", { has_phone: false, source: "footer" });
+      tracking.gtag?.("event", "newsletter_signup", { has_phone: Boolean(phone.trim()), source: "footer" });
     } catch {
       setSignupError("Network error. Please try again.");
     } finally {
@@ -126,16 +139,29 @@ export function SiteFooter() {
         ))}
         <div className="col-span-2 min-w-0 md:col-span-1 lg:col-span-1">
           <h4 className="text-[11px] font-bold tracking-[0.2em] text-gold mb-4">STAY UPDATED</h4>
-          <p className="text-xs text-bone/70 mb-4">Get the latest research notes and catalogue updates.</p>
-          <form onSubmit={subscribe} noValidate className="flex w-full" aria-label="Newsletter signup">
+          <p className="text-xs text-bone/70 mb-4">Get catalogue updates, plus £5 off your first order of £30 or more.</p>
+          <form onSubmit={subscribe} noValidate className="space-y-2" aria-label="Newsletter signup">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-            <input type="email" name="email" aria-label="Your email" autoComplete="email" required maxLength={255} placeholder="Your email"
-              value={email} onChange={event => setEmail(event.target.value)} aria-invalid={!!signupError} aria-describedby={signupError ? "footer-newsletter-error" : undefined}
-              className="min-w-0 flex-1 bg-white/5 border border-bone/20 px-3 py-2.5 text-xs outline-none focus:border-gold" />
-            <Button type="submit" disabled={pending || !!welcomeCode} className="h-auto shrink-0 rounded-none px-4 py-0 bg-gold text-navy-deep hover:bg-gold/90 shadow-none" aria-label="Subscribe" aria-busy={pending}><ArrowRight className="w-4 h-4" /></Button>
+            <div className="flex w-full">
+              <input type="email" name="email" aria-label="Your email" autoComplete="email" required maxLength={255} placeholder="Your email"
+                value={email} onChange={event => setEmail(event.target.value)} aria-invalid={!!signupError} aria-describedby={signupError ? "footer-newsletter-error" : undefined}
+                className="min-w-0 flex-1 bg-white/5 border border-bone/20 px-3 py-2.5 text-xs outline-none focus:border-gold" />
+              <Button type="submit" disabled={pending || !!welcomeCode} className="h-auto shrink-0 rounded-none px-4 py-0 bg-gold text-navy-deep hover:bg-gold/90 shadow-none" aria-label="Subscribe" aria-busy={pending}><ArrowRight className="w-4 h-4" /></Button>
+            </div>
+            <input type="tel" name="phone" aria-label="Phone number, optional" autoComplete="tel" placeholder="Phone (optional)"
+              value={phone} onChange={event => setPhone(event.target.value)}
+              className="w-full bg-white/5 border border-bone/20 px-3 py-2.5 text-xs outline-none focus:border-gold" />
+            <label className="flex items-start gap-2 text-[11px] text-bone/80 leading-relaxed">
+              <input type="checkbox" className="mt-0.5" checked={emailConsent} onChange={event => setEmailConsent(event.target.checked)} />
+              <span>Email me catalogue updates and restock alerts.</span>
+            </label>
+            <label className="flex items-start gap-2 text-[11px] text-bone/80 leading-relaxed">
+              <input type="checkbox" className="mt-0.5" checked={smsConsent} onChange={event => setSmsConsent(event.target.checked)} />
+              <span>Text me catalogue updates and restock alerts.</span>
+            </label>
           </form>
           {signupError && <p id="footer-newsletter-error" role="alert" className="mt-3 text-xs text-bone/90">{signupError}</p>}
-          {welcomeCode && <p role="status" className="mt-3 text-xs text-bone/90 break-words">You're subscribed. Your 10% off code <strong className="text-gold">{welcomeCode}</strong> has been applied to your basket.</p>}
+          {welcomeCode && <p role="status" className="mt-3 text-xs text-bone/90 break-words">{welcomeCode === "subscribed" ? "You're subscribed." : <>You're subscribed. Your code <strong className="text-gold">{welcomeCode}</strong> is saved for checkout. {welcomeTerms}</>}</p>}
         </div>
       </div>
       <div className="border-t border-bone/10">

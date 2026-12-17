@@ -180,8 +180,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       {newsletter && age === true && cookie !== null && (
         <div className="overlay">
           <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="news-title">
-            <h2 id="news-title" style={{ fontSize: 36, marginTop: 0 }}>10% off your first order</h2>
-            <p>Join the research list. Your welcome code is applied for you — you do not need to type it.</p>
+            <h2 id="news-title" style={{ fontSize: 36, marginTop: 0 }}>£5 off your first order</h2>
+            <p>Join the research list. £5 off a first order of £30 or more. Single use, valid for 30 days, and it cannot be combined with another code.</p>
             <NewsletterForm compact onDone={(code) => { if (code) localStorage.setItem("orp_discount", JSON.stringify({ code, expires: Date.now() + 30 * 24 * 60 * 60 * 1000 })); localStorage.setItem("orp_newsletter_prompt", "subscribed"); setNewsletter(false); }} />
             <button className="btn secondary" style={{ marginTop: 8 }} onClick={() => { localStorage.setItem("orp_newsletter_prompt", String(Date.now())); setNewsletter(false); }}>Not now</button>
           </div>
@@ -215,23 +215,25 @@ function NewsletterForm({ onDone, compact = false }: { onDone?: (code?: string) 
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [emailConsent, setEmailConsent] = useState(true);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setPending(true);
     setMessage("");
-    const response = await fetch("/api/newsletter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, source: compact ? "popup" : "footer", website: "" }) });
+    const response = await fetch("/api/newsletter", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, source: compact ? "popup" : "footer", email_consent: emailConsent, sms_consent: false, website: "" }) });
     const data = await response.json();
     setPending(false);
     if (!response.ok) { setMessage(data.error || "Please try again."); return; }
-    localStorage.setItem("orp_discount", JSON.stringify({ code: data.code, expires: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
+    if (data.code) localStorage.setItem("orp_discount", JSON.stringify({ code: data.code, expires: Date.now() + 30 * 24 * 60 * 60 * 1000 }));
     localStorage.setItem("orp_newsletter_prompt", "subscribed");
-    setMessage(`You're subscribed. Code ${data.code} is saved to your basket.`);
+    setMessage(data.code ? `You're subscribed. Code ${data.code} is saved for checkout.` : "You're subscribed.");
     onDone?.(data.code);
   }
   return (
     <form onSubmit={submit} className={compact ? "" : "container-x"} style={{ display: "flex", gap: 8, marginTop: compact ? 0 : 24, flexWrap: "wrap" }}>
       <input aria-label="Email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Your email" style={{ flex: 1, minWidth: 180, padding: "0.7rem 0.8rem", border: "1px solid rgba(255,255,255,.3)", background: compact ? "white" : "rgba(255,255,255,.06)", color: compact ? "var(--navy-deep)" : "white" }} />
       <button className="btn" disabled={pending} type="submit">{pending ? "..." : "SUBSCRIBE"}</button>
+      <label style={{ width: "100%", display: "flex", gap: 8, fontSize: 13 }}><input type="checkbox" checked={emailConsent} onChange={(event) => setEmailConsent(event.target.checked)} /> Email me catalogue updates and restock alerts.</label>
       {message && <p style={{ width: "100%", fontSize: 13 }}>{message}</p>}
     </form>
   );

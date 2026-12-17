@@ -71,6 +71,13 @@ const categories: Category[] = [
       { q: "Do you issue refunds?", a: "Refunds are handled on a case-by-case basis by our customer service team. When requesting a refund, please include your order number, a description of the issue and any supporting photos." },
     ],
   },
+  {
+    id: "refer",
+    label: "Give £10, Get £10",
+    items: [
+      { q: "How does Give £10, Get £10 work?", a: "Enter your email on the Give £10, Get £10 page to get a personal link. A new customer who uses it receives £10 off a first order of £50 or more, valid for 30 days. You receive your own £10 code 14 days after their paid order, if that order is not cancelled or refunded. Your reward lasts 90 days. Rewards are capped at 10 per calendar month. Each code is single use and cannot be combined with another discount code. For laboratory research use only." },
+    ],
+  },
 ];
 
 const allItems: QA[] = categories.flatMap((c) => c.items);

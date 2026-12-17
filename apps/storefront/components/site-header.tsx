@@ -11,7 +11,7 @@ import { SiteSearch } from "./site-search";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="flex items-center group" aria-label="Oxford Research Peptides — Home">
+    <Link to="/" className="flex items-center group" aria-label="Oxford Research Peptides home">
       {/* The logo artwork is navy-on-white, so on dark surfaces it sits on a white
           plate rather than being colour-inverted (inverting flattened it to a blank block). */}
       <span className={light ? "inline-block bg-white rounded-sm px-3 py-2" : "inline-block"}>
@@ -40,6 +40,7 @@ export const navLinks = [
   { to: "/coas", label: "COAS" },
   { to: "/contact", label: "CONTACT" },
   { to: "/faqs", label: "FAQS" },
+  { to: "/refer", label: "REFER" },
 ] as const;
 
 // Research Hub dropdown (desktop) and nested links (mobile drawer). Same pattern as the Shop menu.
