@@ -61,7 +61,7 @@ export default async function testEmailFlows({ container }: ExecArgs) {
   const backdateOrder = (id: string, ms: number) => pg("order").where({ id }).update({ created_at: new Date(Date.now() - ms) })
   const sends = (email: string) => flows.listEmailSends({ email }, { order: { created_at: "ASC" } })
   const opts = { since: new Date(Date.now() - 120 * D), emailFilter: (e: string) => e.startsWith(`flowtest-${run}-`) }
-  const consent = (email: string) => newsletter.createSubscribers({ email, source: "staging-test", code: "OXFORDWELCOME10" })
+  const consent = (email: string) => newsletter.createSubscribers({ email, source: "staging-test", code: "OXFORDWELCOME10", email_consent: true, consent_updated_at: new Date() })
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
   // 1. Abandoned checkout: 5 steps at 20m/3h/6h/24h/72h, never twice.

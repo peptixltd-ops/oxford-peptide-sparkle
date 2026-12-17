@@ -1,9 +1,10 @@
-import { configureStoreSearch, defineMiddlewares, type MedusaNextFunction, type MedusaRequest, type MedusaResponse } from '@medusajs/framework/http'
+import { authenticate, configureStoreSearch, defineMiddlewares, type MedusaNextFunction, type MedusaRequest, type MedusaResponse } from '@medusajs/framework/http'
 import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
 import { restrictDeliveryAdmin } from '../lib/restricted-admin'
 import { requirePhoneOnAddressUpdate, requirePhoneOnComplete } from '../lib/require-phone'
 import { BFCM_MISMATCH, boundEmailForCode, emailsMatch, isBfcmCode, normEmail } from '../lib/bfcm-codes'
 import { isPublicBfPromoCode, PUBLIC_BF_PROMO_CODE, PUBLIC_BF_REJECT, publicBfPromoActiveFromRequest } from '../lib/bfcm-public-promo'
+import { enforceCreditCodes } from '../lib/credit-guard'
 
 /**
  * Customer discount codes are non-stackable: a cart may carry one customer
@@ -46,6 +47,18 @@ async function oneCodePerCart(req: MedusaRequest, res: MedusaResponse, next: Med
     return
   }
   next()
+}
+
+function creditCodes(requireEmail = false) {
+  return async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+    const codes = (req.body as { promo_codes?: string[] } | undefined)?.promo_codes
+    const message = await enforceCreditCodes(req.scope, req.params.id, codes, requireEmail)
+    if (message) {
+      res.status(400).json({ type: 'invalid_data', message, code: 'credit_code_rejected' })
+      return
+    }
+    next()
+  }
 }
 
 
@@ -106,18 +119,22 @@ export default defineMiddlewares({
     {
       method: ['POST'],
       matcher: '/store/carts/:id/promotions',
-      middlewares: [oneCodePerCart, bfcmEmailGuard()],
+      middlewares: [oneCodePerCart, bfcmEmailGuard(), creditCodes()],
     },
     // Phone number is mandatory on every order (see lib/require-phone.ts).
     {
       method: ['POST'],
       matcher: '/store/carts/:id',
-      middlewares: [requirePhoneOnAddressUpdate, bfcmEmailGuard()],
+      middlewares: [requirePhoneOnAddressUpdate, bfcmEmailGuard(), creditCodes()],
     },
     {
       method: ['POST'],
       matcher: '/store/carts/:id/complete',
-      middlewares: [requirePhoneOnComplete, bfcmEmailGuard({ requireEmail: true })],
+      middlewares: [requirePhoneOnComplete, bfcmEmailGuard({ requireEmail: true }), creditCodes(true)],
+    },
+    {
+      matcher: '/store/referral*',
+      middlewares: [authenticate('customer', ['session', 'bearer'], { allowUnauthenticated: true })],
     },
   ],
 })

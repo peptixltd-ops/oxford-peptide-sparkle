@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/about",
     "/contact",
     "/faqs",
+    "/refer",
     "/coas",
     "/research-hub",
     "/compounds",

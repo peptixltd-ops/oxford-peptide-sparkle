@@ -2,6 +2,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { medusa, listProducts, quoteShipping, getRegionId } from "@/lib/medusa";
 import { PAY_BY_BANK_CODE } from "@/lib/pay-by-bank";
 import { PUBLIC_BF_PROMO, isPublicBfPromoCode, previewSecretValid, publicBfPromoActive, resolvePublicBfPromoMode } from "@orp/config/bfcm-public-promo";
+import { customerCreditMessage } from "@/lib/credit-code";
 
 export type CheckoutLineIn = { merchandiseId: string; quantity: number };
 export type CustomerIn = {
@@ -61,7 +62,14 @@ async function applyCodes(cartId: string, codes: string[] | undefined) {
   }
   const all = (codes || []).filter(Boolean).map((c) => String(c).trim().toUpperCase()).filter((c) => c !== PAY_BY_BANK_CODE);
   const picked = all.length ? [all[all.length - 1]] : [];
-  if (picked.length) await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: picked } }).catch(() => undefined);
+  if (picked.length) {
+    try {
+      await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: picked } });
+    } catch (error) {
+      const message = customerCreditMessage(error);
+      if (message) throw new Error(message);
+    }
+  }
 }
 
 /** Attaches the shipping method the quote picks for this country (needs the cart's country already set). */
@@ -305,7 +313,9 @@ export async function quoteDiscount(lines: CheckoutLineIn[], rawCode: string) {
   }
   try {
     await medusa(`/store/carts/${cartId}/promotions`, { method: "POST", body: { promo_codes: [code] } });
-  } catch {
+  } catch (error) {
+    const message = customerCreditMessage(error);
+    if (message) throw new Error(message);
     throw new Error(`"${code}" isn't a valid discount code.`);
   }
   const cart = await getCart(cartId);

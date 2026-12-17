@@ -40,7 +40,9 @@ export async function hasMarketingConsent(container: MedusaContainer, email: str
   }
   const newsletter: Svc = container.resolve(NEWSLETTER_MODULE)
   const subs = await newsletter.listSubscribers({ email: e }, { take: 1 })
-  if (subs.length) return { ok: true, reason: "newsletter_subscriber" }
+  // A subscriber row is consent only when they ticked email offers. Rows from
+  // before that checkbox were backfilled to email_consent = true.
+  if (subs.length && subs[0].email_consent === true) return { ok: true, reason: "newsletter_subscriber" }
   return { ok: false, reason: "no_consent" }
 }
 

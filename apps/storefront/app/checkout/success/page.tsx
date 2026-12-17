@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@/components/checkout/checkout.css";
 import { medusa } from "@/lib/medusa";
 import { PurchaseTracker } from "./purchase-tracker";
+import { ReferralInvite } from "@/components/checkout/referral-invite";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
             <p className="sc-staging-note">Staging preview only — nothing was charged and no customer email was sent.</p>
           ) : null}
         </section>
+        <ReferralInvite email={email} />
         <a className="sc-pay-now sc-inline" href="/shop">Continue shopping</a>
       </main>
     </div>

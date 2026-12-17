@@ -71,6 +71,13 @@ const categories: Category[] = [
       { q: "Do you issue refunds?", a: "Refunds are handled on a case-by-case basis by our customer service team. When requesting a refund, please include your order number, a description of the issue and any supporting photos." },
     ],
   },
+  {
+    id: "refer",
+    label: "Refer & Earn",
+    items: [
+      { q: "How does Refer & Earn work?", a: "Enter your email on the Refer & Earn page to get a personal link. A new customer who uses it receives £5 off a first order of £30 or more. You receive your own £5 code 14 days after their paid order, if that order is not cancelled or refunded. Rewards are capped at 10 per calendar month. Each code is single use, lasts 30 days, and cannot be combined with another discount code. For laboratory research use only." },
+    ],
+  },
 ];
 
 const allItems: QA[] = categories.flatMap((c) => c.items);

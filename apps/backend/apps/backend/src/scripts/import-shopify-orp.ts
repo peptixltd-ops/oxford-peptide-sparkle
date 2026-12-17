@@ -141,7 +141,7 @@ export default async function importShopifyOrp({ container }: any) {
     if (email && c.tags.includes("newsletter") && consent?.marketingState === "SUBSCRIBED" && process.env.ORP_IMPORT_SUPPRESS_EMAIL !== "1") {
       const [sub] = await newsletter.listSubscribers({ email })
       const src = c.tags.includes("popup") ? "popup" : c.tags.includes("footer") ? "footer" : "shopify-import"
-      if (!sub) await newsletter.createSubscribers({ email, source: src, code: welcome.get(c.id) || "OXFORDWELCOME10" })
+      if (!sub) await newsletter.createSubscribers({ email, source: src, code: welcome.get(c.id) || "OXFORDWELCOME10", email_consent: true, consent_updated_at: new Date() })
     }
   }
   logger.info(`[orp-import] customers created=${cCreated} updated=${cUpdated} skipped=${cSkipped}`)

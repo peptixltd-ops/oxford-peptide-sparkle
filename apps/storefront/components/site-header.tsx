@@ -40,6 +40,7 @@ export const navLinks = [
   { to: "/coas", label: "COAS" },
   { to: "/contact", label: "CONTACT" },
   { to: "/faqs", label: "FAQS" },
+  { to: "/refer", label: "REFER" },
 ] as const;
 
 // Research Hub dropdown (desktop) and nested links (mobile drawer). Same pattern as the Shop menu.

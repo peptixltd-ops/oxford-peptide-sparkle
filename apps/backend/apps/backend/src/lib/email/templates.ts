@@ -39,19 +39,50 @@ type Def = { marketing: boolean; /** Abandoned-checkout reminders: send without 
 export const TEMPLATES: Record<string, Def> = {
   // ── Marketing ───────────────────────────────────────────────────────────
   "marketing.welcome": {
+    marketing: false,
+    render: (d) => ({
+      subject: "Your £5 credit from Oxford Research Peptides",
+      preheader: "£5 off your first order of £30 or more. Single use. Valid for 30 days.",
+      reason: "You are receiving this because you asked Oxford Research Peptides for a £5 code.",
+      body: `<div style="text-align:center">${h1("Your £5 code is ready")}
+${p("Thanks for joining the Oxford Research Peptides list. Here is £5 off your first order.")}
+${codeBox("Your code", d.code || "")}
+${p(esc(d.terms || "£5 off your first order of £30 or more, before delivery. Single use. Valid for 30 days. It cannot be combined with another discount code."))}
+${d.expires_at ? p(`Valid until ${esc(d.expires_at)}.`, "font-size:12px;color:#6b6b6b") : ""}
+${button("Use your £5 code", applyUrl(d.code || ""), "gold")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+    }),
+  },
+
+  "referral.friend": {
+    marketing: false,
+    render: (d) => ({
+      subject: "Your £5 referral credit from Oxford Research Peptides",
+      preheader: "£5 off your first order of £30 or more. New customers only.",
+      reason: "You are receiving this because you asked Oxford Research Peptides for a referral code.",
+      body: `<div style="text-align:center">${h1("£5 off your first order")}
+${p("A colleague shared Oxford Research Peptides with you. Here is £5 off your first order.")}
+${codeBox("Your code", d.code || "")}
+${p(esc(d.terms || "£5 off your first order of £30 or more, before delivery. For new customers only. Single use. Valid for 30 days. It cannot be combined with another discount code."))}
+${d.expires_at ? p(`Valid until ${esc(d.expires_at)}.`, "font-size:12px;color:#6b6b6b") : ""}
+${button("Use your £5 code", applyUrl(d.code || ""), "gold")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+    }),
+  },
+
+  "referral.reward": {
     marketing: true,
     render: (d) => ({
-      subject: "Welcome to Oxford Research Peptides – your 10% off inside",
-      preheader: "Thanks for joining our list. Here's 10% off your first order.",
-      reason: "You are receiving this because you subscribed to Oxford Research Peptides emails.",
-      body: `<div style="text-align:center">${h1("Welcome to Oxford Research Peptides")}
-${p("Thanks for joining our list. You'll be first to hear about new compounds, restocks and research updates. As promised, here's 10% off your first order:")}
-<p style="margin:6px 0 10px;font-family:Georgia,serif;font-size:22px;color:${B.colors.ink}">10% off entire order</p>
-${p("Click the button below to automatically apply your 10% off to your first order.")}
-${button("Apply 10% off", applyUrl(d.code || "OXFORDWELCOME10"), "gold")}
-${p(`Or enter code <strong>${esc(d.code || "OXFORDWELCOME10")}</strong> at checkout.`, "font-size:12px;color:#6b6b6b")}
-${p(`${esc(B.signOff)}<br><span style="color:#6b6b6b">Founder</span>`)}
-${p("Sold strictly for laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
+      subject: "Your £5 referral reward from Oxford Research Peptides",
+      preheader: "Your £5 code is ready. Single use. Valid for 30 days.",
+      reason: "You are receiving this because a referral order qualified for a reward at Oxford Research Peptides.",
+      body: `<div style="text-align:center">${h1("Your referral reward is ready")}
+${p("The order you referred has stayed paid for 14 days. Here is your £5 code.")}
+${codeBox("Your code", d.code || "")}
+${p(esc(d.terms || "£5 off an order of £30 or more, before delivery. Single use. Valid for 30 days. It cannot be combined with another discount code."))}
+${d.expires_at ? p(`Valid until ${esc(d.expires_at)}.`, "font-size:12px;color:#6b6b6b") : ""}
+${button("Use your £5 code", applyUrl(d.code || ""), "gold")}
+${p("For laboratory research use only. Not for human consumption.", "font-size:12px")}</div>`,
     }),
   },
 

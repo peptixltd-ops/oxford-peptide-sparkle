@@ -148,6 +148,7 @@ module.exports = defineConfig({
     },
     { resolve: "./src/modules/coa" },
     { resolve: "./src/modules/newsletter" },
+    { resolve: "./src/modules/referral" },
     { resolve: "./src/modules/email-flows" },
     { resolve: "./src/modules/mintsoft" },
   ],
