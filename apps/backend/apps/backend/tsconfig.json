@@ -32,6 +32,7 @@
     ".medusa/admin",
     ".cache",
     "eslint.config.*",
-    "src/migration-scripts"
+    "src/migration-scripts",
+    "src/lib/shipping.test.ts"
   ]
 }

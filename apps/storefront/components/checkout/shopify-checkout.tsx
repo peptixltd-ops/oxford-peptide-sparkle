@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { CardBox, fetchCardSession, type CardBoxHandle } from "@/components/checkout/card-box";
 import { ExpressCheckout, useResetOnReturn } from "@/components/checkout/express-checkout";
 import { CheckoutUpsells, fmt as fmtMoney, hasBacWater, slugOf, strengthOptions, variantOf } from "@/components/checkout/bac-water-addon";
-import { getProduct } from "@/lib/products";
+import { trackStoreAddToCart } from "@/lib/first-party-analytics";
+import { getProduct, getVariant } from "@/lib/products";
 import { CHECKOUT_ADDON } from "@/lib/checkout-upsell";
 import { COUNTRIES } from "@/lib/niftipay-customer";
 import { niftiPayShipping, niftiPayShippingTitle, type NiftiPayShippingMethod } from "@/lib/niftipay-shipping";
@@ -24,6 +25,16 @@ import { usePublicBfPromo } from "@/lib/bfcm-public-promo";
    Medusa sandbox provider only. */
 
 const fmt = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(n);
+function reportStoreAdd(slug: string, variantId: string, quantity: number) {
+  const product = getProduct(slug);
+  const variant = product ? getVariant(product, variantId) : undefined;
+  trackStoreAddToCart({
+    product_id: slug,
+    variant_id: variantId,
+    quantity,
+    value: Math.round(((variant?.price || 0) * quantity) * 100) / 100,
+  });
+}
 const CUSTOMER_KEY = "orp_niftipay_customer_v1";
 const MAX_QTY = 20;
 
@@ -374,6 +385,12 @@ export function FullCheckout() {
     } catch { /* storage unavailable */ }
   }
   function setLineQty(id: string, qty: number) {
+    const prev = lines.find((l) => l.merchandiseId === id);
+    const nextQty = qty <= 0 ? 0 : Math.min(qty, MAX_QTY);
+    if (prev && nextQty > prev.quantity) {
+      const [slug, variantId] = id.split("::");
+      if (slug && variantId) reportStoreAdd(slug, variantId, nextQty - prev.quantity);
+    }
     commitLines(qty <= 0 ? lines.filter((l) => l.merchandiseId !== id) : lines.map((l) => (l.merchandiseId === id ? { ...l, quantity: Math.min(qty, MAX_QTY) } : l)));
   }
   /** Change a basket line's strength (keeps the quantity; merges if that strength is already in the basket). */
@@ -390,6 +407,7 @@ export function FullCheckout() {
   function addSuggestion(slug: string, variantId: string) {
     setAddedHere((a) => (a.includes(slug) ? a : [...a, slug]));
     const id = `${slug}::${variantId}`;
+    if (!lines.some((l) => l.merchandiseId === id)) reportStoreAdd(slug, variantId, 1);
     commitLines([...lines.filter((l) => l.merchandiseId !== id), { merchandiseId: id, quantity: 1 }]);
   }
   function removeProduct(slug: string) {

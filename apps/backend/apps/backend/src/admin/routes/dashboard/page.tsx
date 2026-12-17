@@ -2,6 +2,7 @@ import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { Calendar, ChartBar } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, Select, Text } from "@medusajs/ui"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { TrafficPanel } from "./traffic-panel"
 import { UkHeatmap, type UkHeatmapData } from "./uk-map"
 
 type Summary = {
@@ -227,9 +228,16 @@ const DashboardPage = () => {
 
   return (
     <div className="flex flex-col gap-y-4">
+      <Container className="px-6 py-4">
+        <Heading level="h1">Dashboard</Heading>
+        <Text size="small" className="text-ui-fg-subtle">Oxford Research Peptides</Text>
+      </Container>
+
+      <TrafficPanel />
+
       <Container className="flex items-center justify-between gap-x-4 px-6 py-4">
         <div>
-          <Heading level="h1">Dashboard</Heading>
+          <Heading level="h2">Sales</Heading>
           <Text size="small" className="text-ui-fg-subtle">{period}{prevPeriod ? ` · compared with ${prevPeriod}` : ""}</Text>
         </div>
         <div className="w-[190px]">

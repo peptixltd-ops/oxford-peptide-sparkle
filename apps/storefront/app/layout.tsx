@@ -5,6 +5,7 @@ import { Providers } from "@/components/providers";
 import { SEARCH_ATLAS_SRC, SEARCH_ATLAS_UUID } from "@/lib/gtm";
 import { consentBootstrapScript } from "@/lib/consent";
 import { ClarityLoader } from "@/components/clarity-loader";
+import { StorefrontTracker } from "@/components/storefront-tracker";
 
 // (Page-speed 4 Dec 2026: ON. Pixel currently returns no title/meta rewrites; set false to restore blocking load.) Set to true to load the agency "dynamic optimisation" pixel without blocking first paint. Needs the owner's OK (it may rewrite titles/meta).
 const DEFER_AGENCY_SCRIPT = true as boolean;
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Suspense fallback={null}>
           <Providers>{children}</Providers>
+          <StorefrontTracker />
           <ClarityLoader />
         </Suspense>
       </body>

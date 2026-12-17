@@ -2,7 +2,19 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { getProduct, getVariant } from "./products";
 import { isRetiredProductSlug, withoutRetiredProducts } from "./retired-products";
+import { trackStoreAddToCart } from "./first-party-analytics";
 import { trackAddToCart, trackRemoveFromCart } from "./tracking";
+
+function reportStoreAdd(slug: string, variantId: string, quantity: number) {
+  const product = getProduct(slug);
+  const variant = product ? getVariant(product, variantId) : undefined;
+  trackStoreAddToCart({
+    product_id: slug,
+    variant_id: variantId,
+    quantity,
+    value: Math.round(((variant?.price || 0) * quantity) * 100) / 100,
+  });
+}
 
 export type CartItem = { slug: string; variantId: string; qty: number };
 
@@ -54,6 +66,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const variant = getVariant(product, variantId);
       trackAddToCart(product, variant, qty);
     }
+    reportStoreAdd(slug, variantId, qty);
     setItems(prev => {
       const existing = prev.find(i => same(i, slug, variantId));
       if (existing) return prev.map(i => same(i, slug, variantId) ? { ...i, qty: i.qty + qty } : i);
@@ -80,8 +93,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (product && existing) {
       const variant = getVariant(product, variantId);
       const delta = qty - existing.qty;
-      if (delta > 0) trackAddToCart(product, variant, delta);
-      else if (delta < 0) trackRemoveFromCart(product, variant, -delta);
+      if (delta > 0) {
+        trackAddToCart(product, variant, delta);
+        reportStoreAdd(slug, variantId, delta);
+      } else if (delta < 0) trackRemoveFromCart(product, variant, -delta);
     }
     setItems(prev => qty <= 0
       ? prev.filter(i => !same(i, slug, variantId))
