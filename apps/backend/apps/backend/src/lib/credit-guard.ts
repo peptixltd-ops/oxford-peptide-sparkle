@@ -141,7 +141,7 @@ export async function creditCodeMessage(container: Container, input: {
     entity: "cart",
     fields: [
       "id", "email", "item_subtotal", "item_total",
-      "shipping_address.address_1", "shipping_address.postal_code", "shipping_address.phone",
+      "shipping_address.first_name", "shipping_address.address_1", "shipping_address.postal_code", "shipping_address.phone",
       "promotions.code",
       "items.unit_price", "items.quantity",
     ],

@@ -25,7 +25,7 @@ const groups = [
       { l: "About Us", to: "/about" },
       { l: "Contact Us", to: "/contact" },
       { l: "FAQs", to: "/faqs" },
-      { l: "Refer & Earn", to: "/refer" },
+      { l: "Give £10, Get £10", to: "/refer" },
     ],
   },
   {

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { ReferralShareActions } from "@/components/referral-share";
 
 export function ReferralInvite({ email }: { email: string | null }) {
   const [link, setLink] = useState("");
-  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -20,7 +20,6 @@ export function ReferralInvite({ email }: { email: string | null }) {
       });
       const data = await response.json();
       if (!response.ok || !data.code || !data.path) throw new Error(data.error || "Could not create your link.");
-      setCode(data.code);
       setLink(`${window.location.origin}${data.path}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your link.");
@@ -30,21 +29,21 @@ export function ReferralInvite({ email }: { email: string | null }) {
   }
 
   return (
-    <div className="sc-section sc-box">
-      <h2>Refer and earn £5</h2>
-      <p>Share Oxford Research Peptides. A new customer gets £5 off a first order of £30 or more. You receive a £5 code 14 days after their paid order, if it is not cancelled or refunded.</p>
+    <section className="sc-section" style={{ background: "#13214c", color: "#fff", borderRadius: 16, padding: 22 }}>
+      <p style={{ margin: "0 0 6px", letterSpacing: "0.18em", fontSize: 11, color: "#c68a3a", fontWeight: 700 }}>OXFORD RESEARCH PEPTIDES</p>
+      <h2 style={{ margin: "0 0 8px", fontSize: 28, color: "#fff" }}>Give £10, Get £10</h2>
+      <p style={{ margin: "0 0 16px", color: "#d7deef", fontSize: 14, lineHeight: 1.5 }}>Share your link. A new customer gets £10 off a first order of £50 or more. You get £10 off 14 days after their paid order. Research use only.</p>
       {link ? (
         <>
-          <p>Your code <strong>{code}</strong></p>
-          <p className="sc-muted" style={{ wordBreak: "break-all" }}>{link}</p>
+          <p style={{ wordBreak: "break-all", fontSize: 13, margin: "0 0 12px" }}>{link}</p>
+          <ReferralShareActions link={link} tone="dark" />
         </>
       ) : email ? (
-        <button type="button" className="sc-pay-now" onClick={create} disabled={pending}>{pending ? "Creating your link" : "Get my referral link"}</button>
+        <button type="button" className="sc-pay-now" style={{ background: "#c68a3a", color: "#13214c" }} onClick={create} disabled={pending}>{pending ? "Creating your link" : "Get my link"}</button>
       ) : (
-        <a className="sc-link" href="/refer">Get your referral link</a>
+        <a className="sc-link" href="/refer" style={{ color: "#fff" }}>Get your referral link</a>
       )}
       {error && <p role="alert" className="sc-error">{error}</p>}
-      <p><a className="sc-link" href="/refer">Refer and earn details</a></p>
-    </div>
+    </section>
   );
 }

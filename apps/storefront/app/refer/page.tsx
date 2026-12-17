@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReferPage } from "@/views/refer";
 
-const TITLE = "Refer and earn | Oxford Research Peptides";
-const DESCRIPTION = "Share Oxford Research Peptides. A new customer gets £5 off a first order of £30 or more. You receive a £5 code 14 days after their paid order.";
+const TITLE = "Give £10, get £10 | Oxford Research Peptides";
+const DESCRIPTION = "Share Oxford Research Peptides. A new customer gets £10 off a first order of £50 or more. You receive £10 off 14 days after their paid order.";
 const URL = "https://oxfordresearchpeptides.com/refer";
 
 export const metadata: Metadata = {

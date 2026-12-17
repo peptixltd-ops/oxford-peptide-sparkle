@@ -1,9 +1,16 @@
 import { randomBytes } from "node:crypto"
 
-/** £5 single-use credits. Amounts are in major currency units, matching this store's GBP prices. */
-export const CREDIT_AMOUNT = 5
-export const CREDIT_MIN_SPEND = 30
-export const CREDIT_EXPIRY_DAYS = 30
+/** Amounts are in major currency units, matching this store's GBP prices. */
+export const WELCOME_AMOUNT = 5
+export const WELCOME_MIN_SPEND = 30
+export const WELCOME_EXPIRY_DAYS = 30
+export const REFERRAL_AMOUNT = 10
+export const REFERRAL_MIN_SPEND = 50
+export const FRIEND_EXPIRY_DAYS = 30
+export const REWARD_EXPIRY_DAYS = 90
+export const CREDIT_AMOUNT = WELCOME_AMOUNT
+export const CREDIT_MIN_SPEND = WELCOME_MIN_SPEND
+export const CREDIT_EXPIRY_DAYS = WELCOME_EXPIRY_DAYS
 export const REFERRAL_REWARD_DELAY_DAYS = 14
 export const REFERRAL_MONTHLY_CAP = 10
 export const CREDIT_PREFIX = "OXF5-"
@@ -16,12 +23,13 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const WELCOME_TERMS =
   "£5 off your first order of £30 or more, before delivery. Single use. Valid for 30 days. It cannot be combined with another discount code."
 export const FRIEND_TERMS =
-  "£5 off your first order of £30 or more, before delivery. For new customers only. Single use. Valid for 30 days. It cannot be combined with another discount code."
+  "£10 off your first order of £50 or more, before delivery. For new customers only. Single use. Valid for 30 days. It cannot be combined with another discount code."
 export const REWARD_TERMS =
-  "£5 off an order of £30 or more, before delivery. Single use. Valid for 30 days. It cannot be combined with another discount code."
+  "£10 off an order of £50 or more, before delivery. Single use. Valid for 90 days. It cannot be combined with another discount code."
 
 export const MESSAGES = {
   minSpend: "This code needs an order of £30 or more before delivery.",
+  referralMinSpend: "This code needs an order of £50 or more before delivery.",
   expired: "This code has expired.",
   firstOrder: "This code is for a first order only.",
   newCustomer: "This referral code is for new customers only.",
@@ -189,6 +197,62 @@ export function termsFor(kind: CreditKind): string {
   return WELCOME_TERMS
 }
 
+export function creditAmount(kind: CreditKind): number {
+  return kind === "welcome" ? WELCOME_AMOUNT : REFERRAL_AMOUNT
+}
+
+export function creditMinSpend(kind: CreditKind): number {
+  return kind === "welcome" ? WELCOME_MIN_SPEND : REFERRAL_MIN_SPEND
+}
+
+export function creditExpiryDays(kind: CreditKind): number {
+  if (kind === "reward") return REWARD_EXPIRY_DAYS
+  if (kind === "friend") return FRIEND_EXPIRY_DAYS
+  return WELCOME_EXPIRY_DAYS
+}
+
+export function referralInviteLink(origin: string, code: string): string {
+  return `${origin.replace(/\/$/, "")}/refer?ref=${encodeURIComponent(code)}`
+}
+
+export function referralShareText(link: string): string {
+  return `Give £10, get £10 at Oxford Research Peptides. A new customer gets £10 off a first order of £50 or more. You get £10 off 14 days after their paid order. ${link} Research use only.`
+}
+
+export function referralEmailKey(orderId: string): string {
+  return `referral.invite:${orderId}`
+}
+
+export function referralSmsKey(orderId: string): string {
+  return `referral.sms:${orderId}`
+}
+
+export type PostPurchaseChannel = "send" | "skip_no_email" | "skip_no_phone" | "skip_consent" | "skip_suppressed" | "skip_duplicate" | "skip_not_configured"
+
+export function planPostPurchaseReferral(input: {
+  email?: string | null
+  phone?: string | null
+  emailConsent: boolean
+  suppressed: boolean
+  smsConsent: boolean
+  alreadyEmailed: boolean
+  alreadyTexted: boolean
+  birdConfigured: boolean
+}): { email: PostPurchaseChannel; sms: PostPurchaseChannel } {
+  let email: PostPurchaseChannel = "send"
+  if (!normalizeEmail(input.email)) email = "skip_no_email"
+  else if (input.alreadyEmailed) email = "skip_duplicate"
+  else if (input.suppressed) email = "skip_suppressed"
+  else if (!input.emailConsent) email = "skip_consent"
+
+  let sms: PostPurchaseChannel = "send"
+  if (input.alreadyTexted) sms = "skip_duplicate"
+  else if (!input.phone) sms = "skip_no_phone"
+  else if (!input.smsConsent) sms = "skip_consent"
+  else if (!input.birdConfigured) sms = "skip_not_configured"
+  return { email, sms }
+}
+
 export function goodsSubtotal(input: { itemSubtotal?: unknown; items?: Array<{ unit_price?: unknown; quantity?: unknown }> }): number {
   const fromItems = (input.items || []).reduce((sum, item) => sum + Number(item.unit_price || 0) * Number(item.quantity || 0), 0)
   if (input.itemSubtotal != null && input.itemSubtotal !== "") {
@@ -198,8 +262,8 @@ export function goodsSubtotal(input: { itemSubtotal?: unknown; items?: Array<{ u
   return fromItems
 }
 
-export function spendAllowsCredit(itemSubtotal: number): boolean {
-  return Number(itemSubtotal) + 1e-9 >= CREDIT_MIN_SPEND
+export function spendAllowsCredit(itemSubtotal: number, minimum = CREDIT_MIN_SPEND): boolean {
+  return Number(itemSubtotal) + 1e-9 >= minimum
 }
 
 export function codeExpired(expiresAt: Date | string | null | undefined, now: Date): boolean {
@@ -296,7 +360,9 @@ export function creditDenial(input: {
   selfReferralHit: boolean
 }): string | null {
   if (codeExpired(input.expiresAt, input.now)) return MESSAGES.expired
-  if (!spendAllowsCredit(input.itemSubtotal)) return MESSAGES.minSpend
+  if (!spendAllowsCredit(input.itemSubtotal, creditMinSpend(input.kind))) {
+    return input.kind === "welcome" ? MESSAGES.minSpend : MESSAGES.referralMinSpend
+  }
   const cartEmail = input.cartEmail ? emailKey(input.cartEmail) : ""
   if (input.requireEmail && !cartEmail) return MESSAGES.emailMismatch
   if (cartEmail && input.boundEmail && cartEmail !== emailKey(input.boundEmail)) return MESSAGES.emailMismatch

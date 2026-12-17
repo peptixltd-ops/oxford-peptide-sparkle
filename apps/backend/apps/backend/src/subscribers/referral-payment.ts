@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { syncReferralOrder } from "../lib/referral-program"
+import { notifyPostPurchaseReferral, syncReferralOrder } from "../lib/referral-program"
 
 async function orderIdForPayment(container: SubscriberArgs<{ id: string }>["container"], paymentId: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -15,7 +15,10 @@ async function orderIdForPayment(container: SubscriberArgs<{ id: string }>["cont
 export default async function referralPaymentCaptured({ event, container }: SubscriberArgs<{ id: string }>) {
   try {
     const orderId = await orderIdForPayment(container, event.data.id)
-    if (orderId) await syncReferralOrder(container, orderId)
+    if (orderId) {
+      await syncReferralOrder(container, orderId)
+      await notifyPostPurchaseReferral(container, orderId)
+    }
   } catch (error) {
     container.resolve(ContainerRegistrationKeys.LOGGER).warn(`[referral] payment.captured ${event.data.id}: ${(error as Error).message}`)
   }

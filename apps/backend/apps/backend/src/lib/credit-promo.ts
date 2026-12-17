@@ -1,11 +1,11 @@
 import { Modules } from "@medusajs/framework/utils"
 import { createCampaignsWorkflow, createPromotionsWorkflow } from "@medusajs/medusa/core-flows"
-import { CREDIT_AMOUNT, mintCreditCode, type CreditKind } from "./credit-codes"
+import { creditAmount, mintCreditCode, type CreditKind } from "./credit-codes"
 
 type Container = { resolve: (key: string) => any }
 
 /**
- * One Medusa promotion per code: £5 off the order, one use, expiring with its campaign.
+ * One Medusa promotion per code: a fixed amount off the order, one use, expiring with its campaign.
  * Fixed values are major units, the same unit as this store's GBP prices.
  */
 export async function createFixedCreditPromotion(container: Container, input: {
@@ -22,7 +22,7 @@ export async function createFixedCreditPromotion(container: Container, input: {
   const { result: campaigns } = await createCampaignsWorkflow(container as any).run({
     input: {
       campaignsData: [{
-        name: `Oxford Research Peptides 5 GBP ${input.kind} ${input.code}`,
+        name: `Oxford Research Peptides ${creditAmount(input.kind)} GBP ${input.kind} ${input.code}`,
         campaign_identifier: input.code.toLowerCase(),
         starts_at: input.startsAt,
         ends_at: input.endsAt,
@@ -44,7 +44,7 @@ export async function createFixedCreditPromotion(container: Container, input: {
           type: "fixed",
           target_type: "order",
           allocation: "across",
-          value: CREDIT_AMOUNT,
+          value: creditAmount(input.kind),
           currency_code: "gbp",
         },
       }],

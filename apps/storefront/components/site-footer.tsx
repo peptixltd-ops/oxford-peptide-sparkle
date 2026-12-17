@@ -27,7 +27,7 @@ const cols = [
   ] },
   { h: "COMPANY", links: [
     { l: "About Us", to: "/about" },
-    { l: "Refer & Earn", to: "/refer" },
+    { l: "Give £10, Get £10", to: "/refer" },
     { l: "Contact Us", to: "/contact" },
     { l: "Wholesale", to: "/wholesale" },
     { l: "FAQs", to: "/faqs" },

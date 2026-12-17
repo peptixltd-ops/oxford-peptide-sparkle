@@ -2,10 +2,18 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {
   CREDIT_MIN_SPEND,
+  FRIEND_EXPIRY_DAYS,
+  REFERRAL_AMOUNT,
+  REFERRAL_MIN_SPEND,
+  REWARD_EXPIRY_DAYS,
+  WELCOME_AMOUNT,
   REFERRAL_MONTHLY_CAP,
   addressFingerprint,
   blocksNewCustomer,
+  creditAmount,
   creditDenial,
+  creditExpiryDays,
+  creditMinSpend,
   emailKey,
   existingWelcomeCode,
   goodsSubtotal,
@@ -19,7 +27,11 @@ import {
   normalizePhone,
   phonesMatch,
   planNewsletter,
+  planPostPurchaseReferral,
   planReward,
+  referralEmailKey,
+  referralShareText,
+  referralSmsKey,
   selfReferral,
   shouldMintWelcome,
   spendAllowsCredit,
@@ -116,9 +128,11 @@ test("£5 credits require £30 of goods and the right customer", () => {
   assert.equal(creditDenial({ ...base, expiresAt: "2026-12-01T00:00:00Z" }), "This code has expired.")
   assert.equal(creditDenial({ ...base, cartEmail: "bea@example.com" }), "This code can only be used with the email it was issued to.")
   assert.equal(creditDenial({ ...base, priorOrder: true }), "This code is for a first order only.")
-  assert.equal(creditDenial({ ...base, kind: "friend", priorOrder: true }), "This referral code is for new customers only.")
-  assert.equal(creditDenial({ ...base, kind: "friend", selfReferralHit: true }), "This referral code can't be used with these details.")
-  assert.equal(creditDenial({ ...base, kind: "reward", priorOrder: true }), null)
+  assert.equal(creditDenial({ ...base, kind: "friend", itemSubtotal: 80, priorOrder: true }), "This referral code is for new customers only.")
+  assert.equal(creditDenial({ ...base, kind: "friend", itemSubtotal: 40 }), "This code needs an order of £50 or more before delivery.")
+  assert.equal(creditDenial({ ...base, kind: "friend", itemSubtotal: 80, selfReferralHit: true }), "This referral code can't be used with these details.")
+  assert.equal(creditDenial({ ...base, kind: "reward", itemSubtotal: 80, priorOrder: true }), null)
+  assert.equal(creditDenial({ ...base, kind: "reward", itemSubtotal: 49, priorOrder: true }), "This code needs an order of £50 or more before delivery.")
   assert.equal(creditDenial({ ...base, cartEmail: null, requireEmail: false }), null)
   assert.equal(creditDenial({ ...base, cartEmail: null, requireEmail: true }), "This code can only be used with the email it was issued to.")
 })
@@ -173,4 +187,47 @@ test("referral rewards wait 14 days, stop on cancel or refund, and cap at 10 a c
   }), "wait")
   assert.equal(londonMonthKey(new Date("2026-12-31T23:30:00Z")), "2026-12")
   assert.equal(monthlyRewardsUsed(["2026-12-01T00:00:00Z", "2026-11-30T00:00:00Z", null], now), 1)
+})
+
+test("referral rewards are £10 at £50, while the newsletter credit stays £5 at £30", () => {
+  assert.equal(creditAmount("welcome"), WELCOME_AMOUNT)
+  assert.equal(creditAmount("friend"), REFERRAL_AMOUNT)
+  assert.equal(creditAmount("reward"), REFERRAL_AMOUNT)
+  assert.equal(creditMinSpend("welcome"), CREDIT_MIN_SPEND)
+  assert.equal(creditMinSpend("friend"), REFERRAL_MIN_SPEND)
+  assert.equal(creditMinSpend("reward"), REFERRAL_MIN_SPEND)
+  assert.equal(creditExpiryDays("friend"), FRIEND_EXPIRY_DAYS)
+  assert.equal(creditExpiryDays("reward"), REWARD_EXPIRY_DAYS)
+  assert.equal(spendAllowsCredit(49.99, REFERRAL_MIN_SPEND), false)
+  assert.equal(spendAllowsCredit(50, REFERRAL_MIN_SPEND), true)
+  const text = referralShareText("https://oxfordresearchpeptides.com/refer?ref=ORPR-ABC123")
+  assert.equal(text.includes("£10"), true)
+  assert.equal(text.includes("£50"), true)
+  assert.equal(text.includes("—"), false)
+  assert.equal(/syndicate/i.test(text), false)
+})
+
+test("post-purchase referral email and SMS send once and follow consent", () => {
+  const ready = {
+    email: "ada@example.com",
+    phone: "+447123456789",
+    emailConsent: true,
+    suppressed: false,
+    smsConsent: true,
+    alreadyEmailed: false,
+    alreadyTexted: false,
+    birdConfigured: true,
+  }
+  assert.deepEqual(planPostPurchaseReferral(ready), { email: "send", sms: "send" })
+  assert.equal(planPostPurchaseReferral({ ...ready, alreadyEmailed: true, alreadyTexted: true }).email, "skip_duplicate")
+  assert.equal(planPostPurchaseReferral({ ...ready, alreadyEmailed: true, alreadyTexted: true }).sms, "skip_duplicate")
+  assert.equal(planPostPurchaseReferral({ ...ready, emailConsent: false }).email, "skip_consent")
+  assert.equal(planPostPurchaseReferral({ ...ready, suppressed: true }).email, "skip_suppressed")
+  assert.equal(planPostPurchaseReferral({ ...ready, smsConsent: false }).sms, "skip_consent")
+  assert.equal(planPostPurchaseReferral({ ...ready, phone: null }).sms, "skip_no_phone")
+  assert.equal(planPostPurchaseReferral({ ...ready, birdConfigured: false }).sms, "skip_not_configured")
+  assert.equal(planPostPurchaseReferral({ ...ready, alreadyTexted: true, birdConfigured: false }).sms, "skip_duplicate")
+  assert.equal(referralEmailKey("order_1"), "referral.invite:order_1")
+  assert.equal(referralSmsKey("order_1"), "referral.sms:order_1")
+  assert.notEqual(referralEmailKey("order_1"), referralEmailKey("order_2"))
 })

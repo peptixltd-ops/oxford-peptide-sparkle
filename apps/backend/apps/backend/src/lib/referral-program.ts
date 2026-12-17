@@ -6,6 +6,7 @@ import {
   addDays,
   addressFingerprint,
   blocksNewCustomer,
+  creditExpiryDays,
   emailKey,
   formatLondonDate,
   isCanceledOrder,
@@ -16,13 +17,19 @@ import {
   normalizeEmail,
   normalizePhone,
   normalizePostcode,
+  planPostPurchaseReferral,
   planReward,
+  referralEmailKey,
+  referralInviteLink,
+  referralSmsKey,
   selfReferral,
   termsFor,
   validEmail,
 } from "./credit-codes"
 import { loadOrder, loadOrdersForEmail, orderAddress, orderCodes, orderSnapshot, referrerContext } from "./credit-guard"
-import { sendOnce } from "./email/send"
+import { birdSmsConfig, referralInviteSms, sendBirdSms } from "./bird-sms"
+import { storefrontUrl } from "./email/brand"
+import { hasMarketingConsent, sendOnce } from "./email/send"
 
 type Container = { resolve: (key: string) => any }
 
@@ -107,7 +114,7 @@ export async function claimReferralCredit(container: Container, input: { referre
     const [row] = await referral.listReferralRedemptions({ friend_code: candidate }, { take: 1 })
     return !row
   })
-  const expires = addDays(now, 30)
+  const expires = addDays(now, creditExpiryDays("friend"))
   const promoId = await createFixedCreditPromotion(container, {
     code: friendCode,
     email,
@@ -250,7 +257,7 @@ export async function issueDueReferralRewards(container: Container, now = new Da
       const [found] = await referral.listReferralRedemptions({ reward_code: candidate }, { take: 1 })
       return !found
     })
-    const expires = addDays(now, 30)
+    const expires = addDays(now, creditExpiryDays("reward"))
     const promoId = await createFixedCreditPromotion(container, {
       code: rewardCode,
       email: account.email,
@@ -278,11 +285,86 @@ export async function issueDueReferralRewards(container: Container, now = new Da
     if (now.getTime() - new Date(row.reward_issued_at).getTime() > 3 * 24 * 60 * 60 * 1000) continue
     const [account] = await referral.listReferralAccounts({ id: row.account_id }, { take: 1 })
     if (!account?.email) continue
-    await sendReward(container, row.id, account.email, row.reward_code, new Date(row.reward_expires_at || addDays(now, 30)))
+    await sendReward(container, row.id, account.email, row.reward_code, new Date(row.reward_expires_at || addDays(now, creditExpiryDays("reward"))))
   }
 
   if (summary.issued || summary.voided || summary.capped) logger.info(`[referral] rewards ${JSON.stringify(summary)}`)
   return summary
+}
+
+async function smsAlreadyRecorded(container: Container, orderId: string): Promise<boolean> {
+  const flows = container.resolve("email_flows")
+  const [existing] = await flows.listEmailSends({ key: referralSmsKey(orderId) }, { take: 1 })
+  return Boolean(existing && existing.status !== "failed")
+}
+
+async function sendReferralSmsOnce(container: Container, orderId: string, email: string, phone: string, link: string) {
+  const flows = container.resolve("email_flows")
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { warn: (message: string) => void }
+  const key = referralSmsKey(orderId)
+  const [existing] = await flows.listEmailSends({ key }, { take: 1 })
+  const attempts = Number(existing?.metadata?.attempts || 0)
+  if (existing && existing.status !== "failed") return "duplicate"
+  if (existing && attempts >= 3) return "duplicate"
+  const config = birdSmsConfig()
+  if (!config) return "not_configured"
+  let row = existing
+  try {
+    row = existing
+      ? await flows.updateEmailSends({ id: existing.id, status: "pending" })
+      : await flows.createEmailSends({ key, flow: "referral", template: "referral.sms", email, ref_id: orderId, status: "pending", metadata: { phone, attempts: 0 } })
+  } catch {
+    return "duplicate"
+  }
+  try {
+    await sendBirdSms(config, phone, referralInviteSms(link))
+    await flows.updateEmailSends({ id: row.id, status: "sent", sent_at: new Date(), reason: null })
+    return "sent"
+  } catch (error) {
+    logger.warn(`[referral-sms] ${orderId} failed: ${(error as Error).message}`)
+    await flows.updateEmailSends({ id: row.id, status: "failed", reason: (error as Error).message.slice(0, 500), metadata: { phone, attempts: attempts + 1 } })
+    return "failed"
+  }
+}
+
+/** After a paid order, email and (when Bird is configured) text the customer's referral link. */
+export async function notifyPostPurchaseReferral(container: Container, orderId: string) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER) as { info: (message: string) => void; warn: (message: string) => void }
+  const order = await loadOrder(container, orderId)
+  if (!order?.email || !isPaidOrder(orderSnapshot(order))) return
+  const email = normalizeEmail(order.email)
+  if (!validEmail(email)) return
+  const phone = normalizePhone(order.shipping_address?.phone)
+  const profile = await upsertReferralProfile(container, { email, phone })
+  const link = referralInviteLink(storefrontUrl(), profile.code)
+  const gate = await hasMarketingConsent(container as any, email)
+  const newsletter = container.resolve("newsletter")
+  const [subscriber] = await newsletter.listSubscribers({ email }, { take: 1 })
+  const plan = planPostPurchaseReferral({
+    email,
+    phone,
+    emailConsent: gate.ok,
+    suppressed: !gate.ok && String(gate.reason || "") !== "no_consent",
+    smsConsent: subscriber?.sms_consent === true,
+    alreadyEmailed: false,
+    alreadyTexted: await smsAlreadyRecorded(container, order.id),
+    birdConfigured: Boolean(birdSmsConfig()),
+  })
+  if (plan.email === "send") {
+    await sendOnce(container as any, {
+      key: referralEmailKey(order.id),
+      flow: "referral",
+      template: "referral.invite",
+      email,
+      ref_id: order.id,
+      data: { link, first_name: order.shipping_address?.first_name || undefined },
+    })
+  }
+  if (plan.sms === "send" && phone) {
+    await sendReferralSmsOnce(container, order.id, email, phone, link)
+  } else if (plan.sms === "skip_not_configured") {
+    logger.info(`[referral-sms] skipped ${order.id}: Bird is not configured. Set BIRD_API_KEY, BIRD_WORKSPACE_ID, and BIRD_SMS_CHANNEL_ID.`)
+  }
 }
 
 async function sendReward(container: Container, redemptionId: string, email: string, code: string, expires: Date) {
