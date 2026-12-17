@@ -1,0 +1,71 @@
+{
+  "protected_prices": {
+    "ORP-GLOW-50MG": {
+      "amount": 100,
+      "currency_code": "gbp",
+      "reason": "Manual preview addition (user-confirmed 2026-11-13). Do not overwrite from Shopify."
+    },
+    "ORP-GHK-CU-50MG": {
+      "amount": 21,
+      "currency_code": "gbp",
+      "reason": "Manual preview price (user-confirmed 2026-11-13). Shopify list price is \u00a316."
+    },
+    "ORP-GHK-CU-100MG": {
+      "amount": 35,
+      "currency_code": "gbp",
+      "reason": "Manual preview addition (user-confirmed 2026-11-13). Not on Shopify."
+    },
+    "ORP-NAD-500MG": {
+      "amount": 63,
+      "currency_code": "gbp",
+      "reason": "Updated 2026-11-27 to the approved live list price \u00a363. Previously a manual preview lock at \u00a360."
+    },
+    "ORP-NAD-1000MG": {
+      "amount": 99,
+      "currency_code": "gbp",
+      "reason": "Manual preview addition (user-confirmed 2026-11-13). Not on Shopify."
+    },
+    "ORP-IGF-LR3-0.1MG": {
+      "amount": 25,
+      "currency_code": "gbp",
+      "reason": "Manual preview addition (user-confirmed 2026-11-13). Not on Shopify."
+    },
+    "ORP-SS31-10MG": {
+      "amount": 55,
+      "currency_code": "gbp",
+      "reason": "Manual preview price (user-confirmed 2026-11-13). Shopify list price is \u00a344."
+    },
+    "ORP-BPC-TB500-MIX-10MG": {
+      "amount": 45,
+      "currency_code": "gbp",
+      "reason": "Manual preview addition (user-confirmed 2026-11-13). Not on Shopify."
+    },
+    "ORP-BPC-TB500-MIX-20MG": {
+      "amount": 60,
+      "currency_code": "gbp",
+      "reason": "Manual preview price previously set by the user. Shopify list price is \u00a336."
+    },
+    "ORP-TESAMORELIN-20MG": {
+      "amount": 98,
+      "currency_code": "gbp",
+      "reason": "Manual preview addition (user-confirmed 2026-11-13). Not on Shopify."
+    },
+    "ORP-TESAMORELIN-10MG": {
+      "amount": 68,
+      "currency_code": "gbp",
+      "reason": "Manual preview price (user-confirmed 2026-11-13). Shopify list price is \u00a363."
+    }
+  },
+  "protected_handles": [
+    "glow"
+  ],
+  "do_not_delete_skus": [
+    "ORP-GLOW-50MG",
+    "ORP-GHK-CU-100MG",
+    "ORP-NAD-1000MG",
+    "ORP-IGF-LR3-0.1MG",
+    "ORP-SS31-10MG",
+    "ORP-BPC-TB500-MIX-10MG",
+    "ORP-TESAMORELIN-20MG"
+  ]
+}

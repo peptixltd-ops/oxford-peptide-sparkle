@@ -1,0 +1,62 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+*.local
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Medusa migration local runtime
+apps/**/.env
+apps/**/.env.local
+apps/**/data/publishable-key.json
+apps/**/data/email-outbox.jsonl
+apps/**/.medusa
+**/.next
+**/.medusa
+migration/shopify/logs/
+migration/shopify/state/
+playwright-report/
+test-results/
+blob-report/
+artifacts/
+
+# Snapshot safety (added 2026-12-17)
+.env
+.env.*
+**/.env
+**/.env.*
+publishable-key.json
+*.pem
+*.key
+*.dump
+*.sqlite
+*.tsbuildinfo
+.next-*
+**/public/admin/
+**/public/admin-prev/

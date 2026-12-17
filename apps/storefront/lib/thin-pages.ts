@@ -1,0 +1,85 @@
+/**
+ * Thin / near-duplicate pages that stay live for visitors but are kept out of Google
+ * (X-Robots-Tag: noindex, follow via next.config.ts) and out of sitemap.xml.
+ * Nothing is deleted: remove a path from this list to put it back.
+ * Added 2026-12-05 (thin-pages-20261205).
+ */
+export const THIN_NOINDEX_PATHS: string[] = [
+  "/explore",
+  "/explore/pathways",
+  "/explore/pathways/beginner",
+  "/explore/pathways/intermediate",
+  "/explore/pathways/advanced",
+  "/explore/pathways/compound-focused",
+  "/explore/pathways/mechanism-focused",
+  "/explore/pathways/methodology-focused",
+  "/research-hub/collections",
+  "/research-hub/collections/step-programme",
+  "/research-hub/collections/surpass-programme",
+  "/research-hub/collections/surmount-programme",
+  "/research-hub/collections/sustain-programme",
+  "/research-hub/programmes/cognitive-peptides",
+  "/research-hub/programmes/growth-hormone-axis",
+  "/research-hub/programmes/longevity-mitochondrial-biology",
+  "/research-hub/programmes/tissue-repair",
+  "/research-hub/faqs",
+  "/research-hub/glossary/acylation",
+  "/research-hub/glossary/affinity",
+  "/research-hub/glossary/agonist",
+  "/research-hub/glossary/amino-acid",
+  "/research-hub/glossary/angiogenesis",
+  "/research-hub/glossary/antagonist",
+  "/research-hub/glossary/certificate-of-analysis",
+  "/research-hub/glossary/desensitisation",
+  "/research-hub/glossary/dio-model",
+  "/research-hub/glossary/dual-incretin-agonism",
+  "/research-hub/glossary/ec50",
+  "/research-hub/glossary/endotoxin",
+  "/research-hub/glossary/epac2",
+  "/research-hub/glossary/fibroblast",
+  "/research-hub/glossary/gastric-emptying",
+  "/research-hub/glossary/glp-1",
+  "/research-hub/glossary/gpcr",
+  "/research-hub/glossary/half-life",
+  "/research-hub/glossary/hba1c-endpoint",
+  "/research-hub/glossary/hplc",
+  "/research-hub/glossary/ic50",
+  "/research-hub/glossary/incretin-effect",
+  "/research-hub/glossary/lal-assay",
+  "/research-hub/glossary/lc-ms",
+  "/research-hub/glossary/lyophilisation",
+  "/research-hub/glossary/lyophilised-powder",
+  "/research-hub/glossary/molecular-weight",
+  "/research-hub/glossary/native-glp-1",
+  "/research-hub/glossary/nitric-oxide",
+  "/research-hub/glossary/oral-semaglutide",
+  "/research-hub/glossary/partial-agonist",
+  "/research-hub/glossary/pentadecapeptide",
+  "/research-hub/glossary/peptide",
+  "/research-hub/glossary/peptide-bond",
+  "/research-hub/glossary/pharmacodynamics",
+  "/research-hub/glossary/potency",
+  "/research-hub/glossary/protein-kinase-a",
+  "/research-hub/glossary/receptor",
+  "/research-hub/glossary/reconstitution",
+  "/research-hub/glossary/satiety-signalling",
+  "/research-hub/glossary/second-messenger",
+  "/research-hub/glossary/semaglutide",
+  "/research-hub/glossary/signal-transduction",
+  "/research-hub/glossary/snac",
+  "/research-hub/glossary/stability",
+  "/research-hub/glossary/surmount-programme",
+  "/research-hub/glossary/weekly-dosing-pharmacokinetics",
+  // glp-trial-cleanup-20261205
+  "/research-hub/literature/retatrutide-phase-2-obesity",
+  "/research-hub/literature/retatrutide-phase-2-diabetes",
+  "/research-hub/glossary/subcutaneous-administration",
+  "/research-hub/glossary/surpass-programme",
+];
+
+const THIN_SET = new Set<string>(THIN_NOINDEX_PATHS);
+
+export function isThinNoindexPath(path: string): boolean {
+  const bare = path.split("?")[0].split("#")[0];
+  return THIN_SET.has(bare.length > 1 && bare.endsWith("/") ? bare.slice(0, -1) : bare);
+}
