@@ -27,7 +27,6 @@ export const MESSAGES = {
   newCustomer: "This referral code is for new customers only.",
   selfReferral: "This referral code can't be used with these details.",
   emailMismatch: "This code can only be used with the email it was issued to.",
-  smsNeedsPhone: "Add a phone number to receive text updates, or leave that box unticked.",
   invalidEmail: "Please enter a valid email address.",
   unknownReferral: "That referral code was not recognised.",
   alreadyReferred: "This email already has a referral credit.",
@@ -180,11 +179,8 @@ export function planNewsletter(input: {
   phone: string | null
 }): { mint: boolean; sendWelcome: boolean; smsConsent: boolean; error?: string } {
   const source = input.source === "checkout" || input.source === "popup" || input.source === "footer" ? input.source : "footer"
-  if (input.smsConsent && !input.phone && source !== "checkout") {
-    return { mint: false, sendWelcome: false, smsConsent: false, error: MESSAGES.smsNeedsPhone }
-  }
   const mint = shouldMintWelcome(input.existing, source)
-  return { mint, sendWelcome: mint, smsConsent: Boolean(input.smsConsent && input.phone) }
+  return { mint, sendWelcome: mint, smsConsent: input.smsConsent }
 }
 
 export function termsFor(kind: CreditKind): string {

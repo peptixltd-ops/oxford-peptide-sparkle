@@ -55,8 +55,8 @@ const cols = [
 export function SiteFooter() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [emailConsent, setEmailConsent] = useState(false);
-  const [smsConsent, setSmsConsent] = useState(false);
+  const [emailConsent, setEmailConsent] = useState(true);
+  const [smsConsent, setSmsConsent] = useState(true);
   const [pending, setPending] = useState(false);
   const [signupError, setSignupError] = useState("");
   const [welcomeCode, setWelcomeCode] = useState("");

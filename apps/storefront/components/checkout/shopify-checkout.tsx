@@ -309,8 +309,8 @@ export function FullCheckout() {
   const [phoneTouched, setPhoneTouched] = useState(false);
   const setDial = (cc: CountryCode, manual: boolean) => { if (manual) dialManual.current = true; setDialState(cc); };
   const [v, setV] = useState({ email: "", country: "GB", first: "", last: "", address1: "", address2: "", city: "", postcode: "", phone: "" });
-  const [emailOffers, setEmailOffers] = useState(false);
-  const [smsOffers, setSmsOffers] = useState(false);
+  const [emailOffers, setEmailOffers] = useState(true);
+  const [smsOffers, setSmsOffers] = useState(true);
   useEffect(() => { // default dial code from the visitor's IP country (server-side lookup, falls back to GB)
     fetch("/api/geo").then((r) => r.json()).then((g) => { if (!dialManual.current && isDialCountry(g?.country)) setDialState(g.country); }).catch(() => {});
   }, []);
@@ -482,7 +482,7 @@ export function FullCheckout() {
           <div className="sc-head-row"><h2>Contact</h2><a className="sc-link sc-small" href="/account">Sign in</a></div>
           <Field label="Email"><input type="email" name="email" autoComplete="email" placeholder="Email" value={v.email} onChange={set("email")} required /></Field>
           <label className="sc-check"><input type="checkbox" name="email_offers" checked={emailOffers} onChange={(e) => setEmailOffers(e.target.checked)} /> <span>Email me catalogue updates and restock alerts.</span></label>
-          <p className="sc-muted">Optional. Leave unticked if you do not want these emails.</p>
+          <p className="sc-muted">Untick if you do not want these emails.</p>
         </section>
         <section className="sc-section">
           <h2>Delivery</h2>

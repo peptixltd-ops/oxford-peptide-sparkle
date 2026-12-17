@@ -73,8 +73,8 @@ export function NewsletterPopup() {
   const [phone, setPhone] = useState("");
   
   const [website, setWebsite] = useState(""); // honeypot
-  const [emailConsent, setEmailConsent] = useState(false);
-  const [smsConsent, setSmsConsent] = useState(false);
+  const [emailConsent, setEmailConsent] = useState(true);
+  const [smsConsent, setSmsConsent] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [code, setCode] = useState("");
   const [terms, setTerms] = useState("");
@@ -275,11 +275,11 @@ export function NewsletterPopup() {
 
               <label className="flex items-start gap-2 text-xs text-navy-deep/80 leading-relaxed">
                 <input type="checkbox" className="mt-0.5" checked={emailConsent} onChange={(e) => setEmailConsent(e.target.checked)} />
-                <span>Email me catalogue updates and restock alerts. Optional, and unticked unless you choose it.</span>
+                <span>Email me catalogue updates and restock alerts. Untick if you do not want these emails.</span>
               </label>
               <label className="flex items-start gap-2 text-xs text-navy-deep/80 leading-relaxed">
                 <input type="checkbox" className="mt-0.5" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} />
-                <span>Text me catalogue updates and restock alerts. Optional. Add a phone number if you tick this.</span>
+                <span>Text me catalogue updates and restock alerts. Untick if you do not want these texts. Add a phone number for texts.</span>
               </label>
 
               {errorMsg && (
@@ -298,7 +298,7 @@ export function NewsletterPopup() {
 
               <p className="text-[11px] text-navy-deep/55 leading-relaxed pt-1">
                 For laboratory research use only. Not for human consumption. We email the code you asked for.
-                Marketing email and text messages are sent only if you tick the box. See our{" "}
+                Marketing email and text messages are sent unless you untick the box. See our{" "}
                 <a href="/privacy-policy" className="underline">privacy policy</a>.
               </p>
             </form>

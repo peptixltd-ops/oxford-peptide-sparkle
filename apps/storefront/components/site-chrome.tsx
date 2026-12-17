@@ -215,7 +215,7 @@ function NewsletterForm({ onDone, compact = false }: { onDone?: (code?: string) 
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const [emailConsent, setEmailConsent] = useState(false);
+  const [emailConsent, setEmailConsent] = useState(true);
   async function submit(event: FormEvent) {
     event.preventDefault();
     setPending(true);
